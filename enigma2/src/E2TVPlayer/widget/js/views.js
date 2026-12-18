@@ -602,14 +602,14 @@ Views.settings = {
 			U.busy(false);
 			Store.set('host', host === Api.defaultHost() ? '' : host);
 			U.toast(T('Connection works: ') + host);
-			Views.movies.reset();
+			Views.movies.reset(); Views.music.reset();
 			Views.channels.bouquets = null; Views.channels.services = null; Views.channels.mode = 'bouquets';
 			App.refreshStatus();
 			App.go('movies');
 		}, function (err) {
 			U.busy(false);
 			Dialog.open(T('No connection'), err + T('. Save anyway?'), [
-				{ label: T('Save'), fn: function () { Store.set('host', host); Views.movies.reset(); App.go('movies'); } },
+				{ label: T('Save'), fn: function () { Store.set('host', host); Views.movies.reset(); Views.music.reset(); App.go('movies'); } },
 				{ label: T('Fix'), fn: function () { Api.host = old; } }
 			], 1, function () { Api.host = old; });
 		});
@@ -678,7 +678,7 @@ Views.epg = {
 		U.show('epg', true);
 		footer(T('<span class="k k-ok">OK</span>Watch / info') +
 			T('<span class="k k-red"></span>Timer') +
-			T('<span class="k k-yellow"></span>Recordings') +
+			T('<span class="k k-yellow"></span>Music') +
 			T('<span class="k k-blue"></span>Settings') +
 			T('<span class="k k-ret">RETURN</span>Channels') +
 			' &nbsp; ' + T('◀◀▶▶ ±2 h'));
@@ -991,9 +991,141 @@ Views.epg = {
 			case tvKey.KEY_INFO: E.info(); return true;
 			case tvKey.KEY_RED:
 			case tvKey.KEY_REC: E.toggleTimer(); return true;
-			case tvKey.KEY_YELLOW: App.go('movies'); return true;
+			case tvKey.KEY_YELLOW: App.go('music'); return true;
 			case tvKey.KEY_BLUE: App.go('settings'); return true;
 			case tvKey.KEY_RETURN: App.go('channels'); return true;
+		}
+		return false;
+	}
+};
+
+/* ------------------------------------------------------------------ */
+/* Music on the box: folders under /media, audio files with cover pictures and lyrics */
+Views.music = {
+	path: null,
+	data: null,
+	error: null,
+	remember: {},   /* folder -> selected row */
+
+	enter: function () {
+		var V = Views.music;
+		U.show('browser', true);
+		U.show('settings', false);
+		footer(T('<span class="k k-ok">OK</span>Play') +
+			T('<span class="k k-yellow"></span>Recordings') +
+			T('<span class="k k-blue"></span>Settings') +
+			T('<span class="k k-ret">RETURN</span>Up'));
+		if (V.data) { V.render(Browser.list.index); }
+		else { V.load(V.path === null ? Store.get('musicPath', '') : V.path); }
+	},
+
+	reset: function () { var V = Views.music; V.path = null; V.data = null; V.error = null; V.remember = {}; },
+
+	load: function (path, selectPath) {
+		var V = Views.music;
+		U.busy(true, T('Loading music…'));
+		Api.music(path, function (data) {
+			U.busy(false);
+			if (data && data.error && path) {   /* the folder remembered last is gone: start from the drives */
+				Store.set('musicPath', '');
+				V.load('', null);
+				return;
+			}
+			V.data = data || { path: '', dirs: [], files: [] };
+			V.path = V.data.path || '';
+			V.error = null;
+			Store.set('musicPath', V.path);
+			V.render(null, selectPath);
+		}, function (err) {
+			U.busy(false);
+			V.error = err;
+			V.data = null;
+			crumb(T('Music'));
+			Browser.setItems([], 0, err + T(' — OK: retry, blue: settings'));
+		});
+	},
+
+	items: function () {
+		var V = Views.music, d = V.data, items = [], i;
+		if (!d) { return items; }
+		if (d.path) { items.push({ type: 'up', icon: '↰', cls: 'dir', title: '..', sub: T('Parent folder') }); }
+		for (i = 0; i < (d.dirs || []).length; i++) {
+			var dir = d.dirs[i];
+			items.push({ type: 'dir', icon: '▸', cls: 'dir', title: dir.name, sub: d.path ? T('Folder') : T('Drive'), path: dir.path,
+				descHtml: d.path ? V.coverHtml(dir.path) : '' });
+		}
+		for (i = 0; i < (d.files || []).length; i++) { items.push(V.fileItem(d.files[i], i)); }
+		return items;
+	},
+
+	coverHtml: function (path) {
+		return '<img class="m-thumb" src="' + U.esc(Api.coverUrl(path)) + '" alt="" onerror="this.style.display=\'none\'" />';
+	},
+
+	fileItem: function (f, n) {
+		var meta = [];
+		if (f.artist) { meta.push(U.esc(f.artist)); }
+		if (f.album) { meta.push(U.esc(f.album) + (f.track ? ' · ' + T('track ') + f.track : '')); }
+		meta.push((f.duration ? U.esc(U.fmtTime(f.duration)) + ' &nbsp; ' : '') + U.esc(U.fmtSize(f.size)) +
+			(f.lyrics ? ' &nbsp; ' + T('♫ lyrics') : ''));
+		return {
+			type: 'file', icon: '♪', file: f, n: n, path: f.path,
+			title: f.title || f.name,
+			sub: [f.artist, f.album].join(' · ').replace(/^ · | · $/g, '') || f.name,
+			right: f.duration ? U.fmtTime(f.duration) : '',
+			meta: meta.join('<br/>'),
+			descHtml: Views.music.coverHtml(f.path)
+		};
+	},
+
+	render: function (index, selectPath) {
+		var V = Views.music, items = V.items(), i;
+		if (!V.data) { return; }
+		if (index === null || index === undefined) {
+			index = V.remember[V.path] || 0;
+			for (i = 0; selectPath && i < items.length; i++) { if (items[i].path === selectPath) { index = i; break; } }
+		}
+		var p = V.path ? V.path.replace(/^\/media\//, '').split('/').join(' › ') : '';
+		crumb(T('Music') + (p ? ' › ' + p : '') + (V.data.files && V.data.files.length ? '  (' + V.data.files.length + ')' : ''));
+		Browser.setItems(items, index, V.path ? T('No music in this folder') : T('No drives found under /media'));
+	},
+
+	open: function (path, selectPath) {
+		Views.music.remember[Views.music.path] = Browser.list.index;
+		Views.music.load(path, selectPath);
+	},
+
+	up: function () {
+		var V = Views.music, d = V.data;
+		if (!d || !d.path) { return; }
+		V.open(d.parent || '', d.path);
+	},
+
+	/* the row of a file in the list, so that RETURN from playback lands on the track played last */
+	rowOf: function (path) {
+		var items = Browser.list.items, i;
+		for (i = 0; i < items.length; i++) { if (items[i].path === path) { return i; } }
+		return Browser.list.index;
+	},
+
+	onKey: function (k) {
+		var V = Views.music, it = Browser.list.current();
+		if (Browser.navKey(k)) { return true; }
+		switch (k) {
+			case tvKey.KEY_ENTER:
+			case tvKey.KEY_PLAY:
+				if (V.error || !V.data) { V.load(V.path || ''); return true; }
+				if (!it) { return true; }
+				if (it.type === 'up') { V.up(); }
+				else if (it.type === 'dir') { V.open(it.path); }
+				else if (it.type === 'file') { Music.start(V.data.files, it.n); }
+				return true;
+			case tvKey.KEY_YELLOW: App.go('movies'); return true;
+			case tvKey.KEY_BLUE: App.go('settings'); return true;
+			case tvKey.KEY_RETURN:
+				if (V.data && V.data.path) { V.up(); return true; }
+				App.go('movies');
+				return true;
 		}
 		return false;
 	}

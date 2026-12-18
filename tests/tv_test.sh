@@ -122,10 +122,30 @@ key KEYCODE_DPAD_CENTER              # OK again: info and the bar hidden
 shot 16f_live_info_closed 1
 key KEYCODE_BACK                     # back to the guide on channel 2
 shot 16g_guide_return 2
-key KEYCODE_BACK                     # guide -> channels
-key KEYCODE_BACK                     # only one bouquet -> recordings
+key KEYCODE_PROG_YELLOW              # yellow: guide -> music, the drives (tests/media of the fake box)
+shot 18_music_drives 2
+key KEYCODE_DPAD_CENTER              # hdd
+key KEYCODE_DPAD_DOWN
+key KEYCODE_DPAD_CENTER              # music
+key KEYCODE_DPAD_DOWN
+key KEYCODE_DPAD_CENTER              # Test Artist
+key KEYCODE_DPAD_DOWN
+key KEYCODE_DPAD_CENTER              # Test Album
+key KEYCODE_DPAD_DOWN                # First song: tags, cover and the lyrics mark in the details
+shot 18b_music_album 2
+key KEYCODE_DPAD_CENTER              # play: cover, timed lyrics
+shot 18c_music_playing 4
+key KEYCODE_DPAD_DOWN                # next track: folder cover, plain lyrics
+shot 18d_music_next 3
+key KEYCODE_BACK                     # back to the list on the track played last
+shot 18e_music_back 2
+key KEYCODE_BACK                     # album -> artist
+key KEYCODE_BACK                     # -> music
+key KEYCODE_BACK                     # -> hdd
+key KEYCODE_BACK                     # -> the drives
+key KEYCODE_BACK                     # -> recordings
 key KEYCODE_BACK                     # quit dialog
 shot 17_quit 2
 adb logcat -d > "$OUT/logcat.txt"
-grep -E "FATAL|ExoPlayerImpl|E2TVPlayer|PlaybackException|Ffmpeg|ffmpeg|AudioTrack: |DefaultAudioSink" "$OUT/logcat.txt" | head -80 > "$OUT/logcat_important.txt"
+grep -E "FATAL|ExoPlayerImpl|E2TVPlayer|music error|PlaybackException|Ffmpeg|ffmpeg|AudioTrack: |DefaultAudioSink" "$OUT/logcat.txt" | head -80 > "$OUT/logcat_important.txt"
 exit 0

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 E2TVPlayer contributors
 # A simulated Enigma2 box for the CI test: the OpenWebif API (port 80), a recording with
-# Range support (/file) and a live stream (port 8001). Standard library only.
+# Range support (/file), music from tests/media and a live stream (port 8001). Standard library only.
 import json
 import os
 import sys
@@ -13,6 +13,10 @@ from urllib.parse import parse_qs, urlparse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TS = os.path.join(HERE, "test.ts")
+# music: the box's own music.py over the small library in tests/media
+sys.path.insert(0, os.path.join(HERE, "..", "enigma2", "src"))
+from E2TVPlayer import music  # noqa: E402
+music.ROOT = os.path.join(HERE, "media")
 REC = "/media/hdd/movie/20261103 2000 - Test Channel HD - Test recording.ts"
 SREF1 = "1:0:19:1:4:2D:FFFF0000:0:0:0:"
 SREF2 = "1:0:19:2:4:2D:FFFF0000:0:0:0:"
@@ -77,7 +81,24 @@ class Api(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         if u.path == "/file":
-            return self.send_file()
+            return self.send_file(TS)
+        if u.path == "/e2tvplayer/music/file":
+            f = music.safe_path(q.get("path", ""))
+            if f and music.is_audio(f):
+                return self.send_file(f)
+        if u.path == "/e2tvplayer/music":
+            return self.send_json(music.listing(q.get("path", "")))
+        if u.path == "/e2tvplayer/music/lyrics":
+            return self.send_json(music.lyrics(q.get("path", "")))
+        if u.path == "/e2tvplayer/music/cover":
+            c = music.cover(q.get("path", ""))
+            if c:
+                self.send_response(200)
+                self.send_header("Content-Type", c[0])
+                self.send_header("Content-Length", str(len(c[1])))
+                self.end_headers()
+                self.wfile.write(c[1])
+                return
         if u.path == "/api/timerlist":
             return self.send_json({"result": True, "timers": TIMERS})
         if u.path == "/api/timeraddbyeventid":
@@ -118,8 +139,8 @@ class Api(BaseHTTPRequestHandler):
             f.write(self.path + "\n" + self.headers.get("Content-Type", "") + "\n")
         self.send_json({"name": name, "ui": name + ".png", "ffmpeg": False})
 
-    def send_file(self):
-        size = os.path.getsize(TS)
+    def send_file(self, path):
+        size = os.path.getsize(path)
         start, end = 0, size - 1
         rng = self.headers.get("Range")
         if rng and rng.startswith("bytes="):
@@ -130,11 +151,11 @@ class Api(BaseHTTPRequestHandler):
             self.send_header("Content-Range", "bytes %d-%d/%d" % (start, end, size))
         else:
             self.send_response(200)
-        self.send_header("Content-Type", "video/mp2t")
+        self.send_header("Content-Type", music.AUDIO.get(os.path.splitext(path)[1].lower(), "video/mp2t"))
         self.send_header("Accept-Ranges", "bytes")
         self.send_header("Content-Length", str(end - start + 1))
         self.end_headers()
-        with open(TS, "rb") as f:
+        with open(path, "rb") as f:
             f.seek(start)
             left = end - start + 1
             try:

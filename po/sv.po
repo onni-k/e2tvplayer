@@ -89,7 +89,7 @@ msgstr "Box "
 msgid "<span class=\"rec\">No connection to the box</span> &nbsp; "
 msgstr "<span class=\"rec\">Ingen anslutning till boxen</span> &nbsp; "
 
-#: web/player.js android/PlayerActivity.kt
+#: web/player.js android/MusicActivity.kt android/PlayerActivity.kt
 msgid "Buffering…"
 msgstr "Buffrar…"
 
@@ -101,6 +101,10 @@ msgstr "Uppspelningen startade inte"
 msgid "Relay failed – playing directly (no subtitles)"
 msgstr "Vidarebefordran misslyckades – spelar direkt (ingen textning)"
 
+#: web/player.js
+msgid "The TV may not support this audio format, or the connection was lost."
+msgstr "TV:n kanske inte stöder det här ljudformatet, eller så bröts anslutningen."
+
 #: web/player.js android/PlayerActivity.kt
 msgid "Check that streaming (port 8001) is enabled on the box and a tuner is free."
 msgstr "Kontrollera att strömning (port 8001) är aktiverad på boxen och att en mottagare är ledig."
@@ -109,11 +113,11 @@ msgstr "Kontrollera att strömning (port 8001) är aktiverad på boxen och att e
 msgid "The TV may not support the recording's format (e.g. subtitle or audio format), or the connection was lost."
 msgstr "TV:n stöder kanske inte inspelningens format (t.ex. textnings- eller ljudformat), eller så bröts anslutningen."
 
-#: web/player.js android/PlayerActivity.kt
+#: web/player.js android/MusicActivity.kt android/PlayerActivity.kt
 msgid "Playback error"
 msgstr "Uppspelningsfel"
 
-#: web/player.js android/PlayerActivity.kt
+#: web/player.js android/MusicActivity.kt android/PlayerActivity.kt
 msgid "❚❚ Paused"
 msgstr "❚❚ Paus"
 
@@ -189,7 +193,7 @@ msgstr "textning"
 msgid "not supported"
 msgstr "stöds inte"
 
-#: web/player.js web/util.js
+#: web/player.js web/util.js web/views.js android/MainActivity.kt
 msgid "track "
 msgstr "spår "
 
@@ -353,6 +357,14 @@ msgstr " + videobild"
 msgid "Saving the picture failed"
 msgstr "Det gick inte att spara bilden"
 
+#: web/player.js
+msgid "▲▼ previous/next track &nbsp; ◀▶ 10 s &nbsp; OK pause &nbsp; INFO lyrics &nbsp; RETURN stop"
+msgstr "▲▼ föregående/nästa spår &nbsp; ◀▶ 10 s &nbsp; OK paus &nbsp; INFO sångtext &nbsp; RETURN stopp"
+
+#: web/player.js android/MusicActivity.kt
+msgid "No lyrics"
+msgstr "Ingen sångtext"
+
 #: web/subs.js
 msgid "box does not respond"
 msgstr "boxen svarar inte"
@@ -429,6 +441,10 @@ msgstr "Inspelningar"
 msgid "Channels"
 msgstr "Kanaler"
 
+#: web/util.js web/views.js android/Box.kt android/MainActivity.kt android/Prefs.kt
+msgid "Music"
+msgstr "Musik"
+
 #: web/util.js android/PlayerActivity.kt android/Prefs.kt
 msgid " (hard of hearing)"
 msgstr " (hörselskadade)"
@@ -472,10 +488,6 @@ msgstr "Kommentator"
 #: web/util.js android/Box.kt
 msgid "Narrator"
 msgstr "Berättare"
-
-#: web/util.js android/Box.kt
-msgid "Music"
-msgstr "Musik"
 
 #: web/util.js
 msgid "Country"
@@ -782,8 +794,8 @@ msgid "<span class=\"k k-red\"></span>Timer"
 msgstr "<span class=\"k k-red\"></span>Timer"
 
 #: web/views.js
-msgid "<span class=\"k k-yellow\"></span>Recordings"
-msgstr "<span class=\"k k-yellow\"></span>Inspelningar"
+msgid "<span class=\"k k-yellow\"></span>Music"
+msgstr "<span class=\"k k-yellow\"></span>Musik"
 
 #: web/views.js
 msgid "<span class=\"k k-ret\">RETURN</span>Channels"
@@ -841,6 +853,30 @@ msgstr "Timer tillagd"
 msgid "This programme cannot be recorded (no event id)."
 msgstr "Programmet kan inte spelas in (händelse-id saknas)."
 
+#: web/views.js
+msgid "<span class=\"k k-yellow\"></span>Recordings"
+msgstr "<span class=\"k k-yellow\"></span>Inspelningar"
+
+#: web/views.js
+msgid "Loading music…"
+msgstr "Laddar musik…"
+
+#: web/views.js android/MainActivity.kt
+msgid "Drive"
+msgstr "Enhet"
+
+#: web/views.js android/MainActivity.kt
+msgid "♫ lyrics"
+msgstr "♫ sångtext"
+
+#: web/views.js android/MainActivity.kt
+msgid "No music in this folder"
+msgstr "Ingen musik i den här mappen"
+
+#: web/views.js android/MainActivity.kt
+msgid "No drives found under /media"
+msgstr "Inga enheter hittades under /media"
+
 #: android/Box.kt
 msgid "OpenWebif requires a login – turn it off in the box settings"
 msgstr "OpenWebif kräver inloggning – stäng av den i boxens inställningar"
@@ -888,6 +924,10 @@ msgstr "OK spela   ·   långt OK: meny (radera, från början)   ·   ▲ upp t
 #: android/MainActivity.kt
 msgid "OK watch / info   ·   red: timer   ·   ◀▶ programme   ·   ▲▼ channel   ·   ◀◀▶▶ ±2 h   ·   BACK channels"
 msgstr "OK titta / info   ·   röd: timer   ·   ◀▶ program   ·   ▲▼ kanal   ·   ◀◀▶▶ ±2 h   ·   BACK kanaler"
+
+#: android/MainActivity.kt
+msgid "OK play   ·   ▲ up to tabs   ·   BACK parent folder"
+msgstr "OK spela   ·   ▲ till flikarna   ·   BACK överordnad mapp"
 
 #: android/MainActivity.kt
 msgid "OK watch   ·   ▲ up to tabs   ·   BACK back"
@@ -952,6 +992,10 @@ msgstr "Ingen box med E2TVPlayer-tillägget hittades i nätverket. Ange adressen
 #: android/MainActivity.kt
 msgid "Enter address"
 msgstr "Ange adress"
+
+#: android/MusicActivity.kt
+msgid "▲▼ previous/next track   ·   ◀▶ 10 s   ·   OK pause   ·   INFO lyrics   ·   BACK stop"
+msgstr "▲▼ föregående/nästa spår   ·   ◀▶ 10 s   ·   OK paus   ·   INFO sångtext   ·   BACK stopp"
 
 #: android/PlayerActivity.kt
 msgid "▲▼ row   ◀▶ change   OK/BACK close"

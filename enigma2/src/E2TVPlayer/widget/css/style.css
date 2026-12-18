@@ -175,3 +175,25 @@ html.tizen #crumb, html.tizen #footer { color: #b6c4e0; }
 html.tizen .epg-ch, html.tizen .epg-ev { background: rgba(0, 10, 40, 0.35); }
 html.tizen .epg-ev.now { background: rgba(40, 80, 160, 0.35); }
 html.tizen .epg-ev.sel { background: #3d8bff; }
+
+/* music: list cover and the playing screen (#music is created in player.js) */
+#d-desc .m-thumb { display: block; margin-top: 6px; max-width: 300px; max-height: 280px; border-radius: 6px; }
+#music { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; background: #0d1520; display: none; }
+#m-art { position: absolute; left: 64px; top: 70px; width: 440px; height: 440px; background: #16202d; border-radius: 10px; overflow: hidden; }
+#m-cover { position: absolute; left: 0; top: 0; width: 440px; height: 440px; background-color: #16202d; background-repeat: no-repeat; background-position: center center; -webkit-background-size: contain; background-size: contain; display: none; }
+#m-note { position: absolute; left: 0; top: 0; width: 440px; height: 440px; line-height: 440px; text-align: center; font-size: 160px; color: #2b3a4e; }
+#m-head { position: absolute; left: 548px; top: 70px; width: 680px; height: 170px; overflow: hidden; }
+#m-title { font-size: 34px; line-height: 42px; max-height: 84px; overflow: hidden; color: #ffffff; font-weight: bold; }
+#m-artist { margin-top: 8px; font-size: 24px; color: #ffd479; white-space: nowrap; overflow: hidden; }
+#m-album { margin-top: 6px; font-size: 19px; color: #8b98a8; white-space: nowrap; overflow: hidden; }
+#m-lyrics { position: absolute; left: 548px; top: 240px; width: 680px; height: 270px; overflow: hidden; }
+#m-lines { padding-bottom: 180px; }
+.m-l { font-size: 22px; line-height: 34px; color: #6d7a89; }
+.m-l.cur { color: #ffffff; font-size: 26px; }
+.m-text { font-size: 21px; line-height: 31px; color: #c9d1d9; }
+.m-none { font-size: 19px; color: #4d5a69; }
+#m-bar { position: absolute; left: 64px; top: 560px; width: 960px; height: 10px; background: #2b3542; border-radius: 5px; overflow: hidden; }
+#m-fill { width: 0; height: 10px; background: #4fa3ff; }
+#m-time { position: absolute; left: 1036px; top: 550px; width: 180px; text-align: right; font-size: 22px; color: #e6e6e6; }
+#m-state { position: absolute; left: 64px; top: 590px; width: 600px; font-size: 22px; color: #ffd479; }
+#m-keys { position: absolute; left: 64px; top: 650px; width: 1150px; font-size: 16px; color: #7d8a99; }

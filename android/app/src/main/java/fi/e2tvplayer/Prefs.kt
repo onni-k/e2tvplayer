@@ -54,7 +54,7 @@ object Prefs {
     private fun choices(k: String): List<String> = when (k) {
         "audioMode", "subMode" -> listOf("auto", "last")
         "liveArrows" -> listOf("reverse", "normal")
-        "startView" -> listOf("epg", "movies", "channels")
+        "startView" -> listOf("epg", "movies", "channels", "music")
         "audio1" -> AUDIO
         "audio2" -> AUDIO + "none"
         "sub1" -> SUBS + "off"
@@ -78,6 +78,7 @@ object Prefs {
         "epg" -> T("Guide")
         "movies" -> T("Recordings")
         "channels" -> T("Channels")
+        "music" -> T("Music")
         else -> {
             val c = code.substringBefore('-')
             (NAMES[c]?.let { T(it) } ?: c) + (if (code.endsWith("-hoh")) T(" (hard of hearing)") else "")

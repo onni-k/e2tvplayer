@@ -44,6 +44,7 @@ var I18N_DATA = {
    "<span class=\"k k-ret\">RETURN</span>Up": "<span class=\"k k-ret\">RETURN</span>Ylös",
    "<span class=\"k k-yellow\"></span>Channels": "<span class=\"k k-yellow\"></span>Kanavat",
    "<span class=\"k k-yellow\"></span>Guide": "<span class=\"k k-yellow\"></span>Ohjelmaopas",
+   "<span class=\"k k-yellow\"></span>Music": "<span class=\"k k-yellow\"></span>Musiikki",
    "<span class=\"k k-yellow\"></span>Recordings": "<span class=\"k k-yellow\"></span>Tallenteet",
    "<span class=\"rec\">No connection to the box</span> &nbsp; ": "<span class=\"rec\">Ei yhteyttä boksiin</span> &nbsp; ",
    "<span class=\"rec\">● RECORDING</span> &nbsp; ": "<span class=\"rec\">● TALLENTAA</span> &nbsp; ",
@@ -94,6 +95,7 @@ var I18N_DATA = {
    "Delete timer": "Poista ajastus",
    "Deleting…": "Poistetaan…",
    "Director": "Ohjaaja",
+   "Drive": "Asema",
    "Duration ": "Kesto ",
    "Dutch": "hollanti",
    "English": "englanti",
@@ -118,6 +120,7 @@ var I18N_DATA = {
    "Live TV ▲▼ CH+/−": "Live-TV ▲▼ CH+/−",
    "Loading bouquets…": "Haetaan kanavanippuja…",
    "Loading channels…": "Haetaan kanavia…",
+   "Loading music…": "Ladataan musiikkia…",
    "Loading recordings…": "Haetaan tallenteita…",
    "Loading the guide…": "Haetaan ohjelmaopasta…",
    "Loading&hellip;": "Ladataan&hellip;",
@@ -132,6 +135,9 @@ var I18N_DATA = {
    "No bouquets": "Ei kanavanippuja",
    "No channels in this bouquet": "Nipussa ei ole kanavia",
    "No connection": "Ei yhteyttä",
+   "No drives found under /media": "Hakemistosta /media ei löytynyt asemia",
+   "No lyrics": "Ei sanoituksia",
+   "No music in this folder": "Tässä kansiossa ei ole musiikkia",
    "No programme information": "Ei ohjelmatietoja",
    "No recordings in this folder": "Kansiossa ei ole tallenteita",
    "Norwegian": "norja",
@@ -176,6 +182,7 @@ var I18N_DATA = {
    "TV reports: ": "TV ilmoittaa: ",
    "Testing ": "Testataan ",
    "The TV may not support the recording's format (e.g. subtitle or audio format), or the connection was lost.": "TV ei ehkä tue tallenteen muotoa (esim. tekstitys- tai äänimuoto) tai yhteys katkesi.",
+   "The TV may not support this audio format, or the connection was lost.": "Televisio ei ehkä tue tätä äänimuotoa, tai yhteys katkesi.",
    "The list view cannot be captured on this TV (video frame only during playback)": "Listanäkymää ei voi kuvata tässä TV:ssä (vain toistossa videokuva)",
    "This programme cannot be recorded (no event id).": "Ohjelmaa ei voi ajastaa (ohjelmatunniste puuttuu).",
    "Timeout (": "Aikakatkaisu (",
@@ -212,9 +219,11 @@ var I18N_DATA = {
    "wait…": "odota…",
    "▲ next channel": "▲ seuraava kanava",
    "▲ previous channel": "▲ edellinen kanava",
+   "▲▼ previous/next track &nbsp; ◀▶ 10 s &nbsp; OK pause &nbsp; INFO lyrics &nbsp; RETURN stop": "▲▼ edellinen/seuraava kappale &nbsp; ◀▶ 10 s &nbsp; OK tauko &nbsp; INFO sanat &nbsp; RETURN lopeta",
    "▲▼ row &nbsp; ◀▶ change &nbsp; OK/RETURN close": "▲▼ rivi &nbsp; ◀▶ vaihda &nbsp; OK/RETURN sulje",
    "◀▶ 15 s &nbsp; ▲▼ 5 min &nbsp; ◀◀▶▶ 1 min &nbsp; OK pause &nbsp; INFO info &nbsp; TOOLS audio/subtitles &nbsp; RETURN stop": "◀▶ 15 s &nbsp; ▲▼ 5 min &nbsp; ◀◀▶▶ 1 min &nbsp; OK tauko &nbsp; INFO tiedot &nbsp; TOOLS ääni/tekstitys &nbsp; RETURN lopeta",
    "◀◀▶▶ ±2 h": "◀◀▶▶ ±2 h",
+   "♫ lyrics": "♫ sanat",
    "❚❚ Paused": "❚❚ Tauko"
   }
  },
@@ -257,6 +266,7 @@ var I18N_DATA = {
    "<span class=\"k k-ret\">RETURN</span>Up": "<span class=\"k k-ret\">RETURN</span>Upp",
    "<span class=\"k k-yellow\"></span>Channels": "<span class=\"k k-yellow\"></span>Kanaler",
    "<span class=\"k k-yellow\"></span>Guide": "<span class=\"k k-yellow\"></span>Programguide",
+   "<span class=\"k k-yellow\"></span>Music": "<span class=\"k k-yellow\"></span>Musik",
    "<span class=\"k k-yellow\"></span>Recordings": "<span class=\"k k-yellow\"></span>Inspelningar",
    "<span class=\"rec\">No connection to the box</span> &nbsp; ": "<span class=\"rec\">Ingen anslutning till boxen</span> &nbsp; ",
    "<span class=\"rec\">● RECORDING</span> &nbsp; ": "<span class=\"rec\">● SPELAR IN</span> &nbsp; ",
@@ -307,6 +317,7 @@ var I18N_DATA = {
    "Delete timer": "Ta bort timer",
    "Deleting…": "Raderar…",
    "Director": "Regi",
+   "Drive": "Enhet",
    "Duration ": "Längd ",
    "Dutch": "nederländska",
    "English": "engelska",
@@ -331,6 +342,7 @@ var I18N_DATA = {
    "Live TV ▲▼ CH+/−": "Live-tv ▲▼ CH+/−",
    "Loading bouquets…": "Laddar kanalgrupper…",
    "Loading channels…": "Laddar kanaler…",
+   "Loading music…": "Laddar musik…",
    "Loading recordings…": "Laddar inspelningar…",
    "Loading the guide…": "Laddar programguiden…",
    "Loading&hellip;": "Laddar&hellip;",
@@ -345,6 +357,9 @@ var I18N_DATA = {
    "No bouquets": "Inga kanalgrupper",
    "No channels in this bouquet": "Inga kanaler i den här kanalgruppen",
    "No connection": "Ingen anslutning",
+   "No drives found under /media": "Inga enheter hittades under /media",
+   "No lyrics": "Ingen sångtext",
+   "No music in this folder": "Ingen musik i den här mappen",
    "No programme information": "Ingen programinformation",
    "No recordings in this folder": "Inga inspelningar i den här mappen",
    "Norwegian": "norska",
@@ -389,6 +404,7 @@ var I18N_DATA = {
    "TV reports: ": "TV:n rapporterar: ",
    "Testing ": "Testar ",
    "The TV may not support the recording's format (e.g. subtitle or audio format), or the connection was lost.": "TV:n stöder kanske inte inspelningens format (t.ex. textnings- eller ljudformat), eller så bröts anslutningen.",
+   "The TV may not support this audio format, or the connection was lost.": "TV:n kanske inte stöder det här ljudformatet, eller så bröts anslutningen.",
    "The list view cannot be captured on this TV (video frame only during playback)": "Listvyn kan inte fångas på den här TV:n (videobild endast under uppspelning)",
    "This programme cannot be recorded (no event id).": "Programmet kan inte spelas in (händelse-id saknas).",
    "Timeout (": "Tidsgräns (",
@@ -425,9 +441,11 @@ var I18N_DATA = {
    "wait…": "vänta…",
    "▲ next channel": "▲ nästa kanal",
    "▲ previous channel": "▲ föregående kanal",
+   "▲▼ previous/next track &nbsp; ◀▶ 10 s &nbsp; OK pause &nbsp; INFO lyrics &nbsp; RETURN stop": "▲▼ föregående/nästa spår &nbsp; ◀▶ 10 s &nbsp; OK paus &nbsp; INFO sångtext &nbsp; RETURN stopp",
    "▲▼ row &nbsp; ◀▶ change &nbsp; OK/RETURN close": "▲▼ rad &nbsp; ◀▶ ändra &nbsp; OK/RETURN stäng",
    "◀▶ 15 s &nbsp; ▲▼ 5 min &nbsp; ◀◀▶▶ 1 min &nbsp; OK pause &nbsp; INFO info &nbsp; TOOLS audio/subtitles &nbsp; RETURN stop": "◀▶ 15 s &nbsp; ▲▼ 5 min &nbsp; ◀◀▶▶ 1 min &nbsp; OK paus &nbsp; INFO info &nbsp; TOOLS ljud/textning &nbsp; RETURN stopp",
    "◀◀▶▶ ±2 h": "◀◀▶▶ ±2 h",
+   "♫ lyrics": "♫ sångtext",
    "❚❚ Paused": "❚❚ Paus"
   }
  }
@@ -683,7 +701,7 @@ var Prefs = {
 	choices: function (k) {
 		if (k === 'audioMode' || k === 'subMode') { return ['auto', 'last']; }
 		if (k === 'liveArrows') { return ['reverse', 'normal']; }
-		if (k === 'startView') { return ['epg', 'movies', 'channels']; }
+		if (k === 'startView') { return ['epg', 'movies', 'channels', 'music']; }
 		if (k === 'audio1') { return Prefs.AUDIO; }
 		if (k === 'audio2') { return Prefs.AUDIO.concat(['none']); }
 		if (k === 'sub1') { return Prefs.SUBS.concat(['off']); }
@@ -705,6 +723,7 @@ var Prefs = {
 		if (code === 'epg') { return T('Guide'); }
 		if (code === 'movies') { return T('Recordings'); }
 		if (code === 'channels') { return T('Channels'); }
+		if (code === 'music') { return T('Music'); }
 		var hoh = code.indexOf('-hoh') > 0, c = code.split('-')[0], k, n = c;
 		for (k in ISO3) { if (ISO3.hasOwnProperty(k) && ISO3[k] === c && U.LANGS[k]) { n = T(U.LANGS[k]); break; } }
 		return n + (hoh ? T(' (hard of hearing)') : '');

@@ -22,7 +22,7 @@ try:
 except ImportError:  # pragma: no cover - for testing only
 	resource = None
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 APP_ID = "E2Tallenteet"   # the TV's internal id is kept: an update replaces the old app
 APP_TITLE = "E2TVPlayer"
 MOUNT = "e2tvplayer"
@@ -418,6 +418,8 @@ if resource is not None:
 				return data
 			if path and path[0] in ("subs", "subimg"):
 				return self.render_subs(request, path[0])
+			if path and path[0] == "music":
+				return self.render_music(request, path[1] if len(path) > 1 else "")
 			if path and path[0] in ("live", "livesubs", "liveimg"):
 				return self.render_live(request, path[0])
 			if path and path[-1].startswith("E2LangTest") and path[-1].endswith(".zip"):
@@ -543,6 +545,33 @@ if resource is not None:
 				start = 0
 			return json.dumps(s.snapshot(arg("track") or None, start)).encode("utf-8")
 
+		def render_music(self, request, what):
+			"""/e2tvplayer/music?path=<folder>  (folders and audio files; no path: the drives)
+			/e2tvplayer/music/cover?path=<folder or file>, /music/lyrics?path=<file>, /music/file?path=<file>"""
+			from . import music
+			v = request.args.get(b"path") or request.args.get("path")
+			p = _to_str(v[0]) if v else ""
+			request.setHeader(b"Access-Control-Allow-Origin", b"*")   # covers: also for the screenshot (html2canvas)
+			if what == "file":
+				# the audio file itself, with Range requests (seeking); not through OpenWebif /file,
+				# whose rules about which files it serves differ between versions
+				f = music.safe_path(p)
+				if not f or not music.is_audio(f) or not os.path.isfile(f):
+					request.setResponseCode(404)
+					return b""
+				from twisted.web import static
+				return static.File(f, defaultType=music.AUDIO[os.path.splitext(f)[1].lower()]).render(request)
+
+			def work():
+				if what == "cover":
+					c = music.cover(p)
+					if not c:
+						return 404, b"image/png", b""
+					return 200, c[0].encode("ascii", "ignore"), c[1]
+				data = music.lyrics(p) if what == "lyrics" else music.listing(p)
+				return 200, b"application/json; charset=utf-8", json.dumps(data).encode("utf-8")
+			return _threaded(request, work, b"max-age=3600" if what == "cover" else b"no-cache")
+
 		def render_subs(self, request, what):
 			"""/e2tvplayer/subs?file=..[&track=..&from=N]  ja  /e2tvplayer/subimg?file=..&track=..&n=N"""
 			from . import subs
@@ -576,6 +605,42 @@ if resource is not None:
 				start = 0
 			request.setHeader(b"Content-Type", b"application/json; charset=utf-8")
 			return json.dumps(job.snapshot(track, start)).encode("utf-8")
+
+
+def _threaded(request, work, cache):
+	"""Runs work() -> (code, content type, body) outside the GUI thread: reading the tags of a big
+	folder over the network must not freeze the box."""
+	try:
+		from twisted.internet import threads
+		from twisted.web.server import NOT_DONE_YET
+	except ImportError:   # pragma: no cover - tests call work() directly
+		code, ctype, body = work()
+		request.setResponseCode(code)
+		request.setHeader(b"Content-Type", ctype)
+		return body
+	gone = []
+	request.notifyFinish().addErrback(lambda _f: gone.append(True))
+
+	def done(res):
+		if gone:
+			return
+		code, ctype, body = res
+		request.setResponseCode(code)
+		request.setHeader(b"Content-Type", ctype)
+		request.setHeader(b"Cache-Control", cache)
+		request.write(body)
+		request.finish()
+
+	def failed(f):
+		log("music: %s" % f.getErrorMessage())
+		if gone:
+			return
+		request.setResponseCode(500)
+		request.setHeader(b"Content-Type", b"application/json")
+		request.write(json.dumps({"error": f.getErrorMessage()}).encode("utf-8"))
+		request.finish()
+	threads.deferToThread(work).addCallbacks(done, failed)
+	return NOT_DONE_YET
 
 
 def register():

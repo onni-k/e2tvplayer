@@ -23,9 +23,9 @@ import androidx.recyclerview.widget.RecyclerView
 import org.json.JSONObject
 import java.util.Calendar
 
-/** A row in the list: recording, folder, bouquet or channel. */
+/** A row in the list: recording, folder, bouquet, channel, music folder or track. */
 class Row(
-    val type: String,             // up, dir, movie, bouquet, service
+    val type: String,             // up, dir, movie, bouquet, service, mup, mdir, track
     val title: String,
     val sub: String = "",
     val right: String = "",
@@ -37,7 +37,8 @@ class Row(
     val path: String = "",
     val ref: String = "",
     val length: Long = 0,
-    val movie: JSONObject? = null
+    val movie: JSONObject? = null,
+    val file: JSONObject? = null     // music: an audio file of the box's listing
 )
 
 class MainActivity : Activity() {
@@ -47,6 +48,8 @@ class MainActivity : Activity() {
     private lateinit var tabRec: TextView
     private lateinit var tabCh: TextView
     private lateinit var tabEpg: TextView
+    private lateinit var tabMusic: TextView
+    private lateinit var dCover: android.widget.ImageView
     private lateinit var epg: EpgGridView
     private lateinit var content: View
     private lateinit var tabSort: TextView
@@ -62,7 +65,7 @@ class MainActivity : Activity() {
     private lateinit var footer: TextView
     private val ui = Handler(Looper.getMainLooper())
 
-    private var mode = "movies"                 // movies, channels, epg
+    private var mode = "movies"                 // movies, channels, epg, music
     private var epgBouquet: JSONObject? = null
     private var epgServices: List<JSONObject> = emptyList()
     private val epgQueue = ArrayList<String>()
@@ -80,6 +83,9 @@ class MainActivity : Activity() {
     private var now = HashMap<String, JSONObject>()
     private var bouquetIndex = 0
     private var loadGen = 0
+    /** music: the listing of the folder open (path "" = the drives) */
+    private var musicData: JSONObject? = null
+    private val musicRemember = HashMap<String, Int>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -89,6 +95,8 @@ class MainActivity : Activity() {
         tabRec = findViewById(R.id.tabRec)
         tabCh = findViewById(R.id.tabCh)
         tabEpg = findViewById(R.id.tabEpg)
+        tabMusic = findViewById(R.id.tabMusic)
+        dCover = findViewById(R.id.dCover)
         epg = findViewById(R.id.epg)
         content = findViewById(R.id.content)
         tabSort = findViewById(R.id.tabSort)
@@ -105,6 +113,7 @@ class MainActivity : Activity() {
         tabRec.text = T("Recordings")
         tabCh.text = T("Channels")
         tabEpg.text = T("Guide")
+        tabMusic.text = T("Music")
         tabSet.text = T("Settings")
         langCur = I18n.cur()
         Box.hello(BuildConfigCompat.version(this))
@@ -120,6 +129,7 @@ class MainActivity : Activity() {
         tabRec.setOnClickListener { showMovies() }
         tabCh.setOnClickListener { showChannels() }
         tabEpg.setOnClickListener { showEpg() }
+        tabMusic.setOnClickListener { showMusic() }
         epg.needEvents = { ref -> queueEpg(ref) }
         epg.onWatch = { row -> watchFromEpg(row) }
         epg.onInfo = { row, ev -> epgInfo(row, ev) }
@@ -156,6 +166,8 @@ class MainActivity : Activity() {
         if (Box.host.isNotEmpty()) refreshStatus()
         // after playback, refresh the progress bars
         if (mode == "movies" && movieData != null) renderMovies(currentIndex())
+        MusicActivity.lastPath?.let { p -> if (mode == "music") adapter.rows.indexOfFirst { it.path == p }.takeIf { it >= 0 }?.let { renderMusic(it) } }
+        MusicActivity.lastPath = null
         if (mode == "epg") {
             PlayerActivity.lastRef?.let { epg.selectRef(it) }
             epg.invalidate()
@@ -209,6 +221,7 @@ class MainActivity : Activity() {
         tabRec.isSelected = mode == "movies"
         tabCh.isSelected = mode == "channels"
         tabEpg.isSelected = mode == "epg"
+        tabMusic.isSelected = mode == "music"
         epg.visibility = if (mode == "epg") View.VISIBLE else View.GONE
         content.visibility = if (mode == "epg") View.GONE else View.VISIBLE
         tabSort.visibility = if (mode == "movies") View.VISIBLE else View.GONE
@@ -216,6 +229,7 @@ class MainActivity : Activity() {
         footer.text = when (mode) {
             "movies" -> T("OK play   ·   long OK: menu (delete, from start)   ·   ▲ up to tabs   ·   BACK parent folder")
             "epg" -> T("OK watch / info   ·   red: timer   ·   ◀▶ programme   ·   ▲▼ channel   ·   ◀◀▶▶ ±2 h   ·   BACK channels")
+            "music" -> T("OK play   ·   ▲ up to tabs   ·   BACK parent folder")
             else -> T("OK watch   ·   ▲ up to tabs   ·   BACK back")
         }
     }
@@ -236,9 +250,11 @@ class MainActivity : Activity() {
                     ?: list.post { list.findViewHolderForAdapterPosition(i)?.itemView?.requestFocus() }
             }
         } else if (rows.isEmpty()) {
-            (if (mode == "movies") tabRec else tabCh).requestFocus()
+            activeTab().requestFocus()
         }
     }
+
+    private fun activeTab(): TextView = when (mode) { "movies" -> tabRec; "music" -> tabMusic; else -> tabCh }
 
     private fun currentIndex(): Int {
         val f = list.focusedChild ?: return 0
@@ -250,6 +266,12 @@ class MainActivity : Activity() {
         dTitle.text = r?.title ?: ""
         dMeta.text = if (r?.meta.isNullOrEmpty()) "" else Html.fromHtml(r!!.meta)
         dDesc.text = r?.desc ?: ""
+        if (r != null && (r.type == "track" || (r.type == "mdir" && r.sub == T("Folder")))) {
+            Covers.load(r.path, dCover, 440)
+        } else {
+            dCover.tag = null
+            dCover.visibility = View.GONE
+        }
     }
 
     // ---------------------------------------------------------------- recordings
@@ -660,6 +682,93 @@ class MainActivity : Activity() {
             .show().also { Shots.dialog = it }
     }
 
+    // ---------------------------------------------------------------- music
+
+    private fun showMusic() {
+        mode = "music"
+        updateTabs()
+        val d = musicData
+        if (d == null) loadMusic(Box.prefs.getString("musicPath", "") ?: "") else renderMusic(musicRemember[d.optString("path")] ?: 0)
+    }
+
+    private fun loadMusic(path: String, selectPath: String? = null) {
+        val gen = ++loadGen
+        setBusy(true)
+        Box.get("/e2tvplayer/music", mapOf("path" to path), timeoutMs = 30000, ok = { data ->
+            if (gen != loadGen) return@get
+            setBusy(false)
+            if (data.has("error") && path.isNotEmpty()) { loadMusic(""); return@get }   // the folder used last is gone
+            musicData = data
+            Box.prefs.edit().putString("musicPath", data.optString("path")).apply()
+            if (mode == "music") renderMusic(null, selectPath)
+        }, fail = { err ->
+            if (gen != loadGen) return@get
+            setBusy(false)
+            musicData = null
+            crumb.text = T("Music")
+            setRows(emptyList(), 0, "$err\n\n" + T("Check the box address: Settings"))
+        })
+    }
+
+    private fun renderMusic(index: Int?, selectPath: String? = null, focus: Boolean = true) {
+        val data = musicData ?: return
+        val path = data.optString("path")
+        val rows = ArrayList<Row>()
+        if (path.isNotEmpty()) rows.add(Row("mup", "..", T("Parent folder"), icon = "↰"))
+        val dirs = data.optJSONArray("dirs")
+        if (dirs != null) for (i in 0 until dirs.length()) dirs.optJSONObject(i)?.let {
+            rows.add(Row("mdir", it.optString("name"), if (path.isEmpty()) T("Drive") else T("Folder"), icon = "▸", path = it.optString("path")))
+        }
+        val files = data.optJSONArray("files")
+        if (files != null) for (i in 0 until files.length()) files.optJSONObject(i)?.let { rows.add(trackRow(it)) }
+        var idx = index ?: (musicRemember[path] ?: 0)
+        if (selectPath != null) rows.indexOfFirst { it.path == selectPath }.takeIf { it >= 0 }?.let { idx = it }
+        val rel = path.removePrefix("/media/").replace("/", " › ")
+        crumb.text = T("Music") + (if (rel.isNotEmpty()) " › $rel" else "") + (if (files != null && files.length() > 0) "  (${files.length()})" else "")
+        setRows(rows, idx, if (path.isEmpty()) T("No drives found under /media") else T("No music in this folder"), focus)
+    }
+
+    private fun trackRow(f: JSONObject): Row {
+        val dur = f.optLong("duration")
+        val artist = f.optString("artist")
+        val alb = f.optString("album")
+        val meta = StringBuilder()
+        if (artist.isNotEmpty()) meta.append(Html.escapeHtml(artist)).append("<br/>")
+        if (alb.isNotEmpty()) meta.append(Html.escapeHtml(alb)).append(if (f.optInt("track") > 0) " · " + T("track ") + f.optInt("track") else "").append("<br/>")
+        if (dur > 0) meta.append(Fmt.time(dur)).append(" &nbsp; ")
+        meta.append(Fmt.size(f.optLong("size")))
+        if (f.optBoolean("lyrics")) meta.append(" &nbsp; ").append(T("♫ lyrics"))
+        return Row(
+            type = "track", title = f.optString("title").ifEmpty { f.optString("name") }, icon = "♪",
+            sub = listOf(artist, alb).filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { f.optString("name") },
+            right = if (dur > 0) Fmt.time(dur) else "", meta = meta.toString(), path = f.optString("path"), file = f
+        )
+    }
+
+    private fun openMusicDir(path: String, selectPath: String? = null) {
+        musicData?.let { musicRemember[it.optString("path")] = currentIndex() }
+        loadMusic(path, selectPath)
+    }
+
+    private fun musicUp() {
+        val d = musicData ?: return
+        val path = d.optString("path")
+        if (path.isEmpty()) return
+        openMusicDir(if (d.isNull("parent")) "" else d.optString("parent"), path)
+    }
+
+    private fun playMusic(r: Row) {
+        val d = musicData ?: return
+        val files = d.optJSONArray("files") ?: return
+        val i = (0 until files.length()).indexOfFirst { files.optJSONObject(it)?.optString("path") == r.path }
+        if (i < 0) return
+        musicRemember[d.optString("path")] = currentIndex()
+        startActivity(Intent(this, MusicActivity::class.java).apply {
+            putExtra("files", files.toString())
+            putExtra("index", i)
+        })
+    }
+
     // ---------------------------------------------------------------- settings
 
     private fun settings() {
@@ -755,10 +864,11 @@ class MainActivity : Activity() {
         if (v.isEmpty()) return
         Box.host = v
         root = null; dir = null; movieData = null; remember.clear()
+        musicData = null; musicRemember.clear(); Box.prefs.edit().remove("musicPath").apply()
         bouquets = emptyList(); bouquet = null; services = emptyList()
         refreshStatus()
         Update.check(this)
-        if (!started) showStart() else if (mode == "movies") showMovies() else showChannels()
+        if (!started) showStart() else if (mode == "movies") showMovies() else if (mode == "music") showMusic() else showChannels()
     }
 
     private var started = false
@@ -766,7 +876,7 @@ class MainActivity : Activity() {
     /** the first view: Settings → Start view (the guide by default) */
     private fun showStart() {
         started = true
-        when (Prefs.get("startView")) { "movies" -> showMovies(); "channels" -> showChannels(); else -> showEpg() }
+        when (Prefs.get("startView")) { "movies" -> showMovies(); "channels" -> showChannels(); "music" -> showMusic(); else -> showEpg() }
     }
 
     private fun findBox(first: Boolean) {
@@ -805,6 +915,9 @@ class MainActivity : Activity() {
             "movie" -> { remember[dir ?: ""] = pos; playMovie(r) }
             "bouquet" -> bouquets.firstOrNull { it.optString("servicereference") == r.ref }?.let { openBouquet(it) }
             "service" -> playChannel(pos)
+            "mup" -> musicUp()
+            "mdir" -> openMusicDir(r.path)
+            "track" -> playMusic(r)
         }
     }
 
@@ -821,7 +934,7 @@ class MainActivity : Activity() {
         // ▲ from the top row of the list: always to the active tab (not the nearest)
         if (event.keyCode == KeyEvent.KEYCODE_DPAD_UP && event.action == KeyEvent.ACTION_DOWN &&
             list.hasFocus() && currentIndex() == 0) {
-            (if (mode == "movies") tabRec else tabCh).requestFocus()
+            activeTab().requestFocus()
             return true
         }
         // colour keys and the menu key of the TV remote on devices that have them
@@ -835,7 +948,7 @@ class MainActivity : Activity() {
                 }
                 KeyEvent.KEYCODE_PROG_GREEN -> { toggleSort(); return true }
                 KeyEvent.KEYCODE_PROG_YELLOW -> {
-                    when (mode) { "movies" -> showChannels(); "channels" -> showEpg(); else -> showMovies() }
+                    when (mode) { "movies" -> showChannels(); "channels" -> showEpg(); "epg" -> showMusic(); else -> showMovies() }
                     return true
                 }
                 KeyEvent.KEYCODE_PROG_BLUE, KeyEvent.KEYCODE_SETTINGS -> { settings(); return true }
@@ -853,6 +966,8 @@ class MainActivity : Activity() {
             mode == "channels" && bouquet != null && bouquets.size > 1 -> renderBouquets()
             mode == "channels" -> showMovies()
             mode == "epg" -> showChannels()
+            mode == "music" && musicData?.optString("path").orEmpty().isNotEmpty() -> musicUp()
+            mode == "music" -> showMovies()
             !focusInList && adapter.rows.isNotEmpty() -> setRows(adapter.rows, 0, "")
             else -> confirmExit()
         }
@@ -887,7 +1002,7 @@ class MainActivity : Activity() {
             v.setOnLongClickListener { longPress(vh.bindingAdapterPosition); true }
             v.setOnFocusChangeListener { _, has ->
                 if (has) details(rows.getOrNull(vh.bindingAdapterPosition))
-                vh.t.setTextColor(if (has) 0xFFFFFFFF.toInt() else if (rows.getOrNull(vh.bindingAdapterPosition)?.type in setOf("dir", "up", "bouquet")) 0xFFFFD479.toInt() else 0xFFE6E6E6.toInt())
+                vh.t.setTextColor(if (has) 0xFFFFFFFF.toInt() else if (rows.getOrNull(vh.bindingAdapterPosition)?.type in DIR_TYPES) 0xFFFFD479.toInt() else 0xFFE6E6E6.toInt())
             }
             return vh
         }
@@ -900,7 +1015,7 @@ class MainActivity : Activity() {
             h.s.visibility = if (r.sub.isEmpty()) View.GONE else View.VISIBLE
             h.r.text = r.right
             h.r2.text = r.right2
-            val isDir = r.type == "dir" || r.type == "up" || r.type == "bouquet"
+            val isDir = r.type in DIR_TYPES
             h.t.setTextColor(if (h.itemView.hasFocus()) 0xFFFFFFFF.toInt() else if (isDir) 0xFFFFD479.toInt() else 0xFFE6E6E6.toInt())
             val lp = h.bar.layoutParams
             val full = (h.itemView.width.takeIf { it > 0 } ?: list.width) - (h.bar.left.takeIf { it > 0 } ?: 80) - 120
@@ -912,6 +1027,9 @@ class MainActivity : Activity() {
         override fun getItemCount() = rows.size
     }
 }
+
+/** rows drawn in the folder colour */
+private val DIR_TYPES = setOf("dir", "up", "bouquet", "mdir", "mup")
 
 object BuildConfigCompat {
     fun version(a: Activity): String = try {

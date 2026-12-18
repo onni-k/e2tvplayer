@@ -127,7 +127,7 @@ var App = {
 			var use = function (h) {
 				Api.host = h;
 				Store.set('host', h);
-				Views.movies.reset();
+				Views.movies.reset(); Views.music.reset();
 				App.refreshStatus();
 				if (!App.statusTimer) { App.statusTimer = setInterval(App.refreshStatus, 30000); }
 				App.go(Prefs.get('startView'));

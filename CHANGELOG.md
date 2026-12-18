@@ -2,6 +2,12 @@
 
 User-visible changes, newest first. `NEW:` feature, `UPD:` change, `FIX:` bug in a released version.
 
+## 1.2.0
+* NEW: Music: browse the drives and folders under /media and play the music there, a folder at a time,
+  with the cover picture, tags and lyrics (LRC timed lyrics follow the song). Samsung: yellow key after
+  the guide; Google TV: Music tab. "Start view" can also be Music
+* NEW: The box reads MP3 (ID3) and FLAC tags itself; other formats with python3-mutagen when installed
+
 ## 1.1.0
 * First stable release: the 1.0.1–1.0.4 fixes and changes below, GitHub release v1.1.0
 

@@ -1,6 +1,7 @@
 # E2TVPlayer
 
-Watch the recordings and live TV of an Enigma2 box (OpenViX etc.), with subtitles, on your television through OpenWebif.
+Watch the recordings and live TV of an Enigma2 box (OpenViX etc.), with subtitles, on your television through OpenWebif,
+and play the music on the box's drives with cover pictures and lyrics.
 
 | Part | Directory | What |
 |---|---|---|
@@ -90,12 +91,26 @@ In the lists the yellow key cycles Recordings → Channels → Programme guide. 
 The Samsung player does not show DVB subtitles, so the box renders them into images (`subs.py` for recordings,
 `live.py` for the live relay `/e2tvplayer/live`) and the app draws them over the video.
 
+## Music
+
+The yellow key cycles Recordings → Channels → Guide → **Music** (Google TV: the Music tab). The music page lists the drives
+and network shares under `/media` and their folders; OK plays a track and the rest of the folder after it.
+
+- Tags of MP3 (ID3v1, ID3v2.2–2.4) and FLAC are read by the box itself; other formats (M4A, OGG, Opus, WMA, WAV) show
+  their tags when the box has `python3-mutagen`, otherwise the file name. What plays depends on the TV.
+- Cover: `cover.jpg`, `folder.jpg`, `front.jpg` … in the folder, or the picture in the file. Big pictures are made
+  smaller with ffmpeg when the box has it (kept in `/media/hdd/e2tvplayer/music-covers`).
+- Lyrics: `<track>.lrc` or `<track>.txt` beside the file or in a `lyrics` folder, or the lyrics tag of the file.
+  Timed lyrics (LRC) follow the song; plain text scrolls along.
+- Keys while playing: ▲▼ (CH+/−) previous/next track, ◀▶ 10 s, OK pause, INFO lyrics on/off, RETURN/BACK stop.
+
 ## Data on the box
 
 | Path | |
 |---|---|
 | `/media/hdd/e2tvplayer/screenshots` | screenshots taken from the TOOLS menu |
 | `/media/hdd/e2tvplayer/subtitles` | extracted subtitles of recordings (removed when the recording is deleted) |
+| `/media/hdd/e2tvplayer/music-covers` | smaller copies of big cover pictures (needs ffmpeg) |
 | `/media/hdd/e2tvplayer/e2tvplayer.log` | log of the TV apps: start-up (device, version, language) and updates (Samsung sync, package downloads) |
 
 Without `/media/hdd` the folders are under `/tmp`. Folders from older versions are renamed or removed automatically.
@@ -112,6 +127,8 @@ Without `/media/hdd` the folders are under `/tmp`. Folders from older versions a
 | `/e2tvplayer/web/…` | app code for Tizen |
 | `/e2tvplayer/subs`, `/subimg` | subtitles of recordings (Samsung) |
 | `/e2tvplayer/live`, `/livesubs`, `/liveimg` | live relay and its subtitles (Samsung) |
+| `/e2tvplayer/music?path=`, `/music/cover?path=`, `/music/lyrics?path=` | music: folders and tracks, cover pictures, lyrics |
+| `/e2tvplayer/music/file?path=` | an audio file (Range requests for seeking) |
 | `/e2tvplayer/screenshot` (POST), `/shots`, `/shot/<name>` | screenshots |
 | `/e2tvplayer/log` (`?m=`), `/logs` | start-up log entries of the apps, log view |
 | `/e2tvplayer/E2LangTestA.zip`, `E2LangTestB.zip`, `/langtest?on=0\|1` | Orsay language test apps (off by default; `?on=1` installs them with User App Sync) and `?tv=0\|1` for the TV plugin language |

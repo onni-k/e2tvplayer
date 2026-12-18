@@ -89,7 +89,7 @@ msgstr "Boksi "
 msgid "<span class=\"rec\">No connection to the box</span> &nbsp; "
 msgstr "<span class=\"rec\">Ei yhteyttä boksiin</span> &nbsp; "
 
-#: web/player.js android/PlayerActivity.kt
+#: web/player.js android/MusicActivity.kt android/PlayerActivity.kt
 msgid "Buffering…"
 msgstr "Puskuroidaan…"
 
@@ -101,6 +101,10 @@ msgstr "Toisto ei käynnistynyt"
 msgid "Relay failed – playing directly (no subtitles)"
 msgstr "Välitys ei toiminut – toistetaan suoraan (ei tekstityksiä)"
 
+#: web/player.js
+msgid "The TV may not support this audio format, or the connection was lost."
+msgstr "Televisio ei ehkä tue tätä äänimuotoa, tai yhteys katkesi."
+
 #: web/player.js android/PlayerActivity.kt
 msgid "Check that streaming (port 8001) is enabled on the box and a tuner is free."
 msgstr "Tarkista, että boksin striimaus (portti 8001) on käytössä ja viritin vapaana."
@@ -109,11 +113,11 @@ msgstr "Tarkista, että boksin striimaus (portti 8001) on käytössä ja viritin
 msgid "The TV may not support the recording's format (e.g. subtitle or audio format), or the connection was lost."
 msgstr "TV ei ehkä tue tallenteen muotoa (esim. tekstitys- tai äänimuoto) tai yhteys katkesi."
 
-#: web/player.js android/PlayerActivity.kt
+#: web/player.js android/MusicActivity.kt android/PlayerActivity.kt
 msgid "Playback error"
 msgstr "Toistovirhe"
 
-#: web/player.js android/PlayerActivity.kt
+#: web/player.js android/MusicActivity.kt android/PlayerActivity.kt
 msgid "❚❚ Paused"
 msgstr "❚❚ Tauko"
 
@@ -189,7 +193,7 @@ msgstr "tekstitys"
 msgid "not supported"
 msgstr "ei tukea"
 
-#: web/player.js web/util.js
+#: web/player.js web/util.js web/views.js android/MainActivity.kt
 msgid "track "
 msgstr "raita "
 
@@ -353,6 +357,14 @@ msgstr " + videokuva"
 msgid "Saving the picture failed"
 msgstr "Kuvan tallennus epäonnistui"
 
+#: web/player.js
+msgid "▲▼ previous/next track &nbsp; ◀▶ 10 s &nbsp; OK pause &nbsp; INFO lyrics &nbsp; RETURN stop"
+msgstr "▲▼ edellinen/seuraava kappale &nbsp; ◀▶ 10 s &nbsp; OK tauko &nbsp; INFO sanat &nbsp; RETURN lopeta"
+
+#: web/player.js android/MusicActivity.kt
+msgid "No lyrics"
+msgstr "Ei sanoituksia"
+
 #: web/subs.js
 msgid "box does not respond"
 msgstr "boksi ei vastaa"
@@ -429,6 +441,10 @@ msgstr "Tallenteet"
 msgid "Channels"
 msgstr "Kanavat"
 
+#: web/util.js web/views.js android/Box.kt android/MainActivity.kt android/Prefs.kt
+msgid "Music"
+msgstr "Musiikki"
+
 #: web/util.js android/PlayerActivity.kt android/Prefs.kt
 msgid " (hard of hearing)"
 msgstr " (kuulovammaiset)"
@@ -472,10 +488,6 @@ msgstr "Selostaja"
 #: web/util.js android/Box.kt
 msgid "Narrator"
 msgstr "Kertoja"
-
-#: web/util.js android/Box.kt
-msgid "Music"
-msgstr "Musiikki"
 
 #: web/util.js
 msgid "Country"
@@ -782,8 +794,8 @@ msgid "<span class=\"k k-red\"></span>Timer"
 msgstr "<span class=\"k k-red\"></span>Ajastus"
 
 #: web/views.js
-msgid "<span class=\"k k-yellow\"></span>Recordings"
-msgstr "<span class=\"k k-yellow\"></span>Tallenteet"
+msgid "<span class=\"k k-yellow\"></span>Music"
+msgstr "<span class=\"k k-yellow\"></span>Musiikki"
 
 #: web/views.js
 msgid "<span class=\"k k-ret\">RETURN</span>Channels"
@@ -841,6 +853,30 @@ msgstr "Ajastus lisätty"
 msgid "This programme cannot be recorded (no event id)."
 msgstr "Ohjelmaa ei voi ajastaa (ohjelmatunniste puuttuu)."
 
+#: web/views.js
+msgid "<span class=\"k k-yellow\"></span>Recordings"
+msgstr "<span class=\"k k-yellow\"></span>Tallenteet"
+
+#: web/views.js
+msgid "Loading music…"
+msgstr "Ladataan musiikkia…"
+
+#: web/views.js android/MainActivity.kt
+msgid "Drive"
+msgstr "Asema"
+
+#: web/views.js android/MainActivity.kt
+msgid "♫ lyrics"
+msgstr "♫ sanat"
+
+#: web/views.js android/MainActivity.kt
+msgid "No music in this folder"
+msgstr "Tässä kansiossa ei ole musiikkia"
+
+#: web/views.js android/MainActivity.kt
+msgid "No drives found under /media"
+msgstr "Hakemistosta /media ei löytynyt asemia"
+
 #: android/Box.kt
 msgid "OpenWebif requires a login – turn it off in the box settings"
 msgstr "OpenWebif vaatii kirjautumisen – ota se pois boksin asetuksista"
@@ -888,6 +924,10 @@ msgstr "OK toista   ·   pitkä OK: valikko (poista, alusta)   ·   ▲ ylös v�
 #: android/MainActivity.kt
 msgid "OK watch / info   ·   red: timer   ·   ◀▶ programme   ·   ▲▼ channel   ·   ◀◀▶▶ ±2 h   ·   BACK channels"
 msgstr "OK katso / tiedot   ·   punainen: ajastus   ·   ◀▶ ohjelma   ·   ▲▼ kanava   ·   ◀◀▶▶ ±2 h   ·   BACK kanavat"
+
+#: android/MainActivity.kt
+msgid "OK play   ·   ▲ up to tabs   ·   BACK parent folder"
+msgstr "OK toista   ·   ▲ välilehtiin   ·   BACK yläkansioon"
 
 #: android/MainActivity.kt
 msgid "OK watch   ·   ▲ up to tabs   ·   BACK back"
@@ -952,6 +992,10 @@ msgstr "Lähiverkosta ei löytynyt boksia, jossa on E2TVPlayer-lisäosa. Anna os
 #: android/MainActivity.kt
 msgid "Enter address"
 msgstr "Anna osoite"
+
+#: android/MusicActivity.kt
+msgid "▲▼ previous/next track   ·   ◀▶ 10 s   ·   OK pause   ·   INFO lyrics   ·   BACK stop"
+msgstr "▲▼ edellinen/seuraava kappale   ·   ◀▶ 10 s   ·   OK tauko   ·   INFO sanat   ·   BACK lopeta"
 
 #: android/PlayerActivity.kt
 msgid "▲▼ row   ◀▶ change   OK/BACK close"

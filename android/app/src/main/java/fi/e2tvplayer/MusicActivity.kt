@@ -1,0 +1,340 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 E2TVPlayer contributors
+package fi.e2tvplayer
+
+import android.app.Activity
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.Typeface
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.util.LruCache
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
+import android.view.WindowManager
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.ExoPlayer
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.Executors
+
+/** Cover pictures from the box (/e2tvplayer/music/cover), scaled down and kept for a while. */
+object Covers {
+    private val pool = Executors.newFixedThreadPool(2)
+    private val main = Handler(Looper.getMainLooper())
+    private val cache = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+    }
+    private val missing = HashSet<String>()
+
+    fun url(path: String) = Box.url("/e2tvplayer/music/cover", mapOf("path" to path))
+
+    /** shows the cover of a folder or a file in v, or hides v when there is none */
+    fun load(path: String, v: ImageView, max: Int = 600, done: (Boolean) -> Unit = {}) {
+        val u = url(path)
+        v.tag = u
+        cache.get(u)?.let { v.setImageBitmap(it); v.visibility = View.VISIBLE; done(true); return }
+        v.setImageDrawable(null)
+        v.visibility = View.INVISIBLE
+        if (synchronized(missing) { u in missing }) { done(false); return }
+        pool.execute {
+            val bmp = try { fetch(u, max) } catch (_: Exception) { null }
+            main.post {
+                if (bmp != null) cache.put(u, bmp) else synchronized(missing) { missing.add(u) }
+                if (v.tag != u) return@post
+                if (bmp != null) { v.setImageBitmap(bmp); v.visibility = View.VISIBLE }
+                done(bmp != null)
+            }
+        }
+    }
+
+    private fun fetch(u: String, max: Int): Bitmap? {
+        val c = URL(u).openConnection() as HttpURLConnection
+        c.connectTimeout = 8000
+        c.readTimeout = 15000
+        try {
+            if (c.responseCode != 200) return null
+            val data = c.inputStream.use { it.readBytes() }
+            val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(data, 0, data.size, o)
+            var s = 1
+            while (o.outWidth / (s * 2) >= max && o.outHeight / (s * 2) >= max) s *= 2
+            return BitmapFactory.decodeByteArray(data, 0, data.size, BitmapFactory.Options().apply { inSampleSize = s })
+        } finally {
+            c.disconnect()
+        }
+    }
+}
+
+/**
+ * Music on the box: the tracks of a folder one after another with the cover, tags, progress and
+ * lyrics. Timed lyrics (LRC) follow the song, plain text scrolls along with the playing position.
+ */
+class MusicActivity : Activity() {
+
+    companion object {
+        /** the track played last: the list returns to its row */
+        var lastPath: String? = null
+    }
+
+    private lateinit var player: ExoPlayer
+    private val ui = Handler(Looper.getMainLooper())
+    private var files: List<JSONObject> = emptyList()
+    private lateinit var cover: ImageView
+    private lateinit var note: TextView
+    private lateinit var title: TextView
+    private lateinit var artist: TextView
+    private lateinit var album: TextView
+    private lateinit var lyrBox: ScrollView
+    private lateinit var lyrLines: LinearLayout
+    private lateinit var bar: ProgressBar
+    private lateinit var time: TextView
+    private lateinit var state: TextView
+    private var lrc: List<Pair<Double, String>>? = null
+    private var plain = false
+    private var line = -1
+    private var lyrGen = 0
+    private var lyricsHidden = false
+
+    private fun dp(v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
+
+    private fun text(size: Float, color: Int, bold: Boolean = false) = TextView(this).apply {
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
+        setTextColor(color)
+        if (bold) typeface = Typeface.DEFAULT_BOLD
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val arr = JSONArray(intent.getStringExtra("files") ?: "[]")
+        files = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+        if (files.isEmpty()) { finish(); return }
+        buildUi()
+
+        player = ExoPlayer.Builder(this, DefaultRenderersFactory(this)
+            .setEnableDecoderFallback(true)
+            .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)).build()
+        player.setMediaItems(files.map { MediaItem.Builder().setUri(Box.url("/e2tvplayer/music/file", mapOf("path" to it.optString("path")))).setMediaId(it.optString("path")).build() },
+            intent.getIntExtra("index", 0).coerceIn(0, files.size - 1), 0)
+        player.addListener(object : Player.Listener {
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = showTrack()
+            override fun onPlaybackStateChanged(s: Int) {
+                if (s == Player.STATE_ENDED) finish()       // the folder has played
+                updateState()
+            }
+            override fun onIsPlayingChanged(isPlaying: Boolean) = updateState()
+            override fun onPlayerError(e: PlaybackException) {
+                android.util.Log.e("E2TVPlayer", "music error", e)
+                state.text = T("Playback error") + ": " + e.errorCodeName
+                // the next track may play: a format the device cannot decode should not stop the folder
+                if (player.hasNextMediaItem()) ui.postDelayed({ player.seekToNextMediaItem(); player.prepare(); player.play() }, 2000)
+            }
+        })
+        player.prepare()
+        player.play()
+        showTrack()
+        ui.post(ticker)
+    }
+
+    private fun buildUi() {
+        val root = FrameLayout(this).apply { setBackgroundColor(0xFF0D1520.toInt()) }
+        val art = FrameLayout(this).apply { setBackgroundColor(0xFF16202D.toInt()) }
+        note = text(110f, 0xFF2B3A4E.toInt()).apply { this.text = "♪"; gravity = Gravity.CENTER }
+        cover = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
+        art.addView(note, FrameLayout.LayoutParams(-1, -1))
+        art.addView(cover, FrameLayout.LayoutParams(-1, -1))
+        root.addView(art, FrameLayout.LayoutParams(dp(320), dp(320)).apply { leftMargin = dp(40); topMargin = dp(40) })
+
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        title = text(24f, Color.WHITE, bold = true).apply { maxLines = 2 }
+        artist = text(17f, 0xFFFFD479.toInt()).apply { setSingleLine(); setPadding(0, dp(6), 0, 0) }
+        album = text(13f, 0xFF8B98A8.toInt()).apply { setSingleLine(); setPadding(0, dp(4), 0, dp(10)) }
+        lyrLines = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, 0, 0, dp(120)) }
+        lyrBox = ScrollView(this).apply { isVerticalScrollBarEnabled = false; isFocusable = false; addView(lyrLines) }
+        col.addView(title)
+        col.addView(artist)
+        col.addView(album)
+        col.addView(lyrBox, LinearLayout.LayoutParams(-1, dp(200)))
+        root.addView(col, FrameLayout.LayoutParams(-1, -2).apply { leftMargin = dp(390); topMargin = dp(40); rightMargin = dp(40) })
+
+        bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 1000
+            progressDrawable = getDrawable(R.drawable.progress_track)
+        }
+        root.addView(bar, FrameLayout.LayoutParams(-1, dp(6)).apply { leftMargin = dp(40); rightMargin = dp(150); topMargin = dp(400) })
+        time = text(16f, 0xFFE6E6E6.toInt()).apply { gravity = Gravity.RIGHT }
+        root.addView(time, FrameLayout.LayoutParams(dp(130), -2).apply { gravity = Gravity.RIGHT; rightMargin = dp(40); topMargin = dp(390) })
+        state = text(16f, 0xFFFFD479.toInt())
+        root.addView(state, FrameLayout.LayoutParams(-1, -2).apply { leftMargin = dp(40); topMargin = dp(420) })
+        val keys = text(13f, 0xFF7D8A99.toInt()).apply {
+            this.text = T("▲▼ previous/next track   ·   ◀▶ 10 s   ·   OK pause   ·   INFO lyrics   ·   BACK stop")
+        }
+        root.addView(keys, FrameLayout.LayoutParams(-1, -2).apply { leftMargin = dp(40); rightMargin = dp(40); topMargin = dp(480) })
+        setContentView(root)
+    }
+
+    private fun current(): JSONObject? = files.getOrNull(player.currentMediaItemIndex)
+
+    private fun showTrack() {
+        val f = current() ?: return
+        val path = f.optString("path")
+        lastPath = path
+        title.text = f.optString("title").ifEmpty { f.optString("name") }
+        artist.text = f.optString("artist")
+        val alb = f.optString("album")
+        album.text = (if (alb.isNotEmpty()) "$alb · " else "") + "${player.currentMediaItemIndex + 1} / ${files.size}"
+        note.visibility = View.VISIBLE
+        Covers.load(path, cover) { found -> note.visibility = if (found) View.GONE else View.VISIBLE }
+        lrc = null
+        plain = false
+        line = -1
+        renderLyrics(null)
+        val gen = ++lyrGen
+        if (f.optBoolean("lyrics")) {
+            Box.get("/e2tvplayer/music/lyrics", mapOf("path" to path), ok = { r ->
+                if (gen != lyrGen || isFinishing) return@get
+                when (r.optString("type")) {
+                    "lrc" -> {
+                        val a = r.optJSONArray("lines") ?: JSONArray()
+                        lrc = (0 until a.length()).mapNotNull { i -> a.optJSONArray(i)?.let { it.optDouble(0) to it.optString(1) } }
+                        renderLyrics(null)
+                    }
+                    "text" -> { plain = true; renderLyrics(r.optString("text")) }
+                }
+                tick()
+            }, fail = { })
+        }
+        updateState()
+    }
+
+    private fun renderLyrics(textBody: String?) {
+        lyrLines.removeAllViews()
+        lyrBox.scrollTo(0, 0)
+        lyrBox.visibility = if (lyricsHidden) View.GONE else View.VISIBLE
+        val l = lrc
+        when {
+            l != null -> for ((_, s) in l) lyrLines.addView(text(17f, 0xFF6D7A89.toInt()).apply { this.text = s.ifEmpty { " " }; setPadding(0, dp(3), 0, dp(3)) })
+            textBody != null -> lyrLines.addView(text(16f, 0xFFC9D1D9.toInt()).apply { this.text = textBody; setLineSpacing(0f, 1.25f) })
+            else -> lyrLines.addView(text(15f, 0xFF4D5A69.toInt()).apply { this.text = T("No lyrics") })
+        }
+    }
+
+    private val ticker = object : Runnable {
+        override fun run() { tick(); ui.postDelayed(this, 250) }
+    }
+
+    private fun tick() {
+        if (!::player.isInitialized) return
+        val pos = player.currentPosition / 1000.0
+        val dur = player.duration.takeIf { it > 0 }?.div(1000.0) ?: current()?.optDouble("duration") ?: 0.0
+        bar.progress = if (dur > 0) (1000 * pos / dur).toInt().coerceIn(0, 1000) else 0
+        time.text = Fmt.time(pos.toLong()) + (if (dur > 0) " / " + Fmt.time(dur.toLong()) else "")
+        if (lyricsHidden) return
+        val l = lrc
+        if (l != null) {
+            var i = -1
+            for (k in l.indices) { if (l[k].first <= pos + 0.2) i = k else break }
+            if (i == line) return
+            (lyrLines.getChildAt(line) as? TextView)?.apply { setTextColor(0xFF6D7A89.toInt()); setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f) }
+            line = i
+            (lyrLines.getChildAt(i) as? TextView)?.let { v ->
+                v.setTextColor(Color.WHITE)
+                v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+                lyrBox.post { lyrBox.smoothScrollTo(0, maxOf(0, v.top - lyrBox.height / 3)) }
+            }
+        } else if (plain && dur > 30) {
+            val frac = ((pos - 15) / (dur - 45)).coerceIn(0.0, 1.0)
+            val range = maxOf(0, lyrLines.height - lyrBox.height)
+            lyrBox.scrollTo(0, (frac * range).toInt())
+        }
+    }
+
+    private fun updateState() {
+        if (!::player.isInitialized) return
+        state.text = when {
+            player.playbackState == Player.STATE_BUFFERING -> T("Buffering…")
+            !player.playWhenReady -> T("❚❚ Paused")
+            else -> ""
+        }
+    }
+
+    private fun step(d: Int) {
+        val n = files.size
+        player.seekTo(((player.currentMediaItemIndex + d) % n + n) % n, 0)
+        player.play()
+    }
+
+    override fun dispatchKeyEvent(e: KeyEvent): Boolean {
+        val k = e.keyCode
+        if (e.action == KeyEvent.ACTION_UP) {
+            if (k == KeyEvent.KEYCODE_BACK) { finish(); return true }
+            return super.dispatchKeyEvent(e)
+        }
+        when (k) {
+            KeyEvent.KEYCODE_BACK -> return true
+            KeyEvent.KEYCODE_MEDIA_STOP -> { finish(); return true }
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+            KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PAUSE -> {
+                if (e.repeatCount == 0) {
+                    player.playWhenReady = if (k == KeyEvent.KEYCODE_MEDIA_PLAY) true else if (k == KeyEvent.KEYCODE_MEDIA_PAUSE) false else !player.playWhenReady
+                    updateState()
+                }
+                return true
+            }
+            KeyEvent.KEYCODE_DPAD_LEFT -> { player.seekTo(maxOf(0, player.currentPosition - 10000)); return true }
+            KeyEvent.KEYCODE_DPAD_RIGHT -> { player.seekTo(player.currentPosition + 10000); return true }
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_MEDIA_PREVIOUS, KeyEvent.KEYCODE_MEDIA_REWIND -> {
+                if (e.repeatCount == 0) step(-1)
+                return true
+            }
+            KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_MEDIA_NEXT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
+                if (e.repeatCount == 0) step(1)
+                return true
+            }
+            KeyEvent.KEYCODE_INFO, KeyEvent.KEYCODE_GUIDE, KeyEvent.KEYCODE_PROG_BLUE -> {
+                if (e.repeatCount == 0) {
+                    lyricsHidden = !lyricsHidden
+                    lyrBox.visibility = if (lyricsHidden) View.GONE else View.VISIBLE
+                    line = -1
+                    tick()
+                }
+                return true
+            }
+        }
+        return super.dispatchKeyEvent(e)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        Shots.resumed(this)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // music stops when the app is left (Home): no hidden playback in the background
+        if (!isFinishing) finish()
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        Shots.destroyed(this)
+        ui.removeCallbacksAndMessages(null)
+        if (::player.isInitialized) player.release()
+    }
+}

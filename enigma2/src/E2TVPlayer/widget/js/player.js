@@ -108,7 +108,7 @@ var Player = {
 			return;
 		}
 		Player.stop();
-		var hint = it && it.live ?
+		var hint = it && it.music ? T('The TV may not support this audio format, or the connection was lost.') : it && it.live ?
 			T('Check that streaming (port 8001) is enabled on the box and a tuner is free.') :
 			T('The TV may not support the recording\'s format (e.g. subtitle or audio format), or the connection was lost.');
 		Dialog.alert(T('Playback error'), msg + '. ' + hint);
@@ -162,15 +162,17 @@ var Player = {
 	},
 	tick: function () {
 		if (!Player.active || !Player.item) { return; }
+		if (Player.item.music) { Music.tick(Player.estimate()); return; }
 		Subs.update(Player.estimate());
 	},
 
 	/* --- OSD --- */
-	setState: function (s) { U.$('osd-state').innerHTML = U.esc(s); },
+	setState: function (s) { U.$('osd-state').innerHTML = U.esc(s); if (U.$('m-state')) { U.$('m-state').innerHTML = U.esc(s); } },
 
 	updateOsd: function () {
 		var it = Player.item;
 		if (!it) { return; }
+		if (it.music) { Music.update(); return; }
 		U.$('osd-title').innerHTML = U.esc(it.title);
 		U.$('osd-sub').innerHTML = U.esc(it.sub || '');
 		if (it.live) {
@@ -190,6 +192,7 @@ var Player = {
 
 	showOsd: function (sticky) {
 		Player.updateOsd();
+		if (Player.item && Player.item.music) { return; }   /* the music screen shows the same */
 		U.show('osd', true);
 		if (Player.osdTimer) { clearTimeout(Player.osdTimer); Player.osdTimer = null; }
 		if (!sticky && !Player.paused) {
@@ -214,7 +217,7 @@ var Player = {
 		Player.posAt = new Date().getTime();
 		if (Player.buffering) { Player.buffering = false; Player.setState(''); }
 		Player.tick();
-		if (U.$('osd').style.display === 'block') { Player.updateOsd(); }
+		if (U.$('osd').style.display === 'block' || (Player.item && Player.item.music)) { Player.updateOsd(); }
 		Player.savePos(false);
 	},
 
@@ -233,6 +236,7 @@ var Player = {
 	onBufProgress: function (pct) { if (Player.buffering) { Player.setState(T('Buffering ') + (pct || 0) + ' %'); } },
 	onBufDone: function () { Player.buffering = false; Player.setState(Player.paused ? T('❚❚ Paused') : ''); Player.showOsd(); },
 	onEnd: function () {
+		if (Player.item && Player.item.music) { Music.next(true); return; }
 		if (Player.item && !Player.item.live) {
 			Store.setPos(Player.item.key, 0);
 			Player.item.key = null;      /* so that stop() does not save the end position */
@@ -581,6 +585,7 @@ var Player = {
 			return true;
 		}
 		if (Player.isMenuKey(k)) { Player.showTracks(); return true; }
+		if (it && it.music && Music.onKey(k)) { return true; }
 		if (k === tvKey.KEY_INFO) { if (Player.infoOpen()) { Player.hideInfo(); } else { Player.showInfo(); } return true; }
 		if (Player.infoOpen() && k === tvKey.KEY_RETURN) { Player.hideInfo(); return true; }
 		if (k === tvKey.KEY_RETURN || k === tvKey.KEY_STOP) { Player.stop(); return true; }
@@ -729,5 +734,158 @@ var Shot = {
 			Shot.busy = false;
 			U.toast(T('Saving the picture failed'), 3000);
 		}
+	}
+};
+/* Music playback: the folder's tracks one after another on a screen of its own (cover, tags,
+   progress and lyrics). The Player plugin plays the file; nothing is shown on the video plane. */
+var Music = {
+	list: [],
+	index: 0,
+	lyr: null,          /* { type: 'lrc', lines: [[s, text]] } | { type: 'text', text } | null */
+	lyrGen: 0,
+	line: -1,
+	hidden: false,      /* INFO hides the lyrics */
+
+	build: function () {
+		if (U.$('music')) { return; }
+		var d = document.createElement('div');
+		d.id = 'music';
+		d.innerHTML = '<div id="m-art"><div id="m-note">♪</div><div id="m-cover"></div></div>' +
+			'<div id="m-head"><div id="m-title"></div><div id="m-artist"></div><div id="m-album"></div></div>' +
+			'<div id="m-lyrics"><div id="m-lines"></div></div>' +
+			'<div id="m-bar"><div id="m-fill"></div></div><div id="m-time"></div><div id="m-state"></div>' +
+			'<div id="m-keys"></div>';
+		/* before the overlays (TOOLS, dialogs, toasts), so they stay on top of it */
+		document.body.insertBefore(d, U.$('sublayer'));
+	},
+
+	/* the cover as a background picture: scaled to fit and centred also on the 2012 WebKit (no object-fit) */
+	showCover: function (url) {
+		var img = new Image(), c = U.$('m-cover');
+		Music.coverUrl = url;
+		c.style.backgroundImage = '';
+		U.show('m-cover', false);
+		U.show('m-note', true);
+		img.onload = function () {
+			if (Music.coverUrl !== url) { return; }
+			c.style.backgroundImage = 'url("' + url + '")';
+			U.show('m-cover', true);
+			U.show('m-note', false);
+		};
+		img.src = url;
+	},
+
+	start: function (list, index) {
+		Music.build();
+		Music.list = list || [];
+		Music.play(index);
+	},
+
+	file: function () { return Music.list[Music.index] || null; },
+
+	play: function (i) {
+		var n = Music.list.length;
+		if (!n) { return; }
+		Music.index = (i + n) % n;
+		var f = Music.file();
+		Player.onStopped = function () {
+			Music.hide();
+			if (App.view === 'music') { Views.music.render(Views.music.rowOf(f.path)); }
+		};
+		Player.play({
+			title: f.title || f.name, sub: [f.artist, f.album].join(' · ').replace(/^ · | · $/g, ''),
+			url: Api.musicFileUrl(f.path), length: f.duration || 0, live: false, music: true, key: null, path: f.path
+		}, 0);
+		if (!Player.active) { return; }
+		f = Music.file();
+		U.show('music', true);
+		Music.showCover(Api.coverUrl(f.path));
+		U.$('m-title').innerHTML = U.esc(f.title || f.name);
+		U.$('m-artist').innerHTML = U.esc(f.artist || '');
+		U.$('m-album').innerHTML = U.esc((f.album ? f.album + ' · ' : '') + (Music.index + 1) + ' / ' + n);
+		U.$('m-keys').innerHTML = T('▲▼ previous/next track &nbsp; ◀▶ 10 s &nbsp; OK pause &nbsp; INFO lyrics &nbsp; RETURN stop');
+		Music.lyr = null;
+		Music.line = -1;
+		Music.renderLyrics();
+		Music.loadLyrics(f);
+		Music.update();
+	},
+
+	hide: function () { U.show('music', false); Music.lyr = null; },
+
+	next: function (auto) {
+		if (auto && Music.index >= Music.list.length - 1) { Player.stop(); return; }   /* the folder has played */
+		Music.play(Music.index + 1);
+	},
+
+	loadLyrics: function (f) {
+		var gen = ++Music.lyrGen;
+		if (!f.lyrics) { return; }
+		Api.musicLyrics(f.path, function (r) {
+			if (gen !== Music.lyrGen || !r || r.type === 'none') { return; }
+			Music.lyr = r;
+			Music.line = -1;
+			Music.renderLyrics();
+			Music.tick(Player.estimate());
+		}, function () { });
+	},
+
+	renderLyrics: function () {
+		var r = Music.lyr, el = U.$('m-lines'), h = [], i;
+		U.show('m-lyrics', !Music.hidden);
+		if (!r) { el.innerHTML = '<div class="m-none">' + U.esc(T('No lyrics')) + '</div>'; return; }
+		if (r.type === 'lrc') {
+			for (i = 0; i < r.lines.length; i++) { h.push('<div class="m-l" id="m-l' + i + '">' + (U.esc(r.lines[i][1]) || '&nbsp;') + '</div>'); }
+			el.innerHTML = h.join('');
+		} else {
+			el.innerHTML = '<div class="m-text">' + U.esc(r.text).replace(/\n/g, '<br/>') + '</div>';
+		}
+		U.$('m-lyrics').scrollTop = 0;
+	},
+
+	/* timed lyrics follow the song; plain text scrolls along with the playing position */
+	tick: function (pos) {
+		var r = Music.lyr, box = U.$('m-lyrics');
+		if (!r || Music.hidden || !box) { return; }
+		if (r.type === 'lrc') {
+			var i = -1, k;
+			for (k = 0; k < r.lines.length && r.lines[k][0] <= pos + 0.2; k++) { i = k; }
+			if (i === Music.line) { return; }
+			if (Music.line >= 0 && U.$('m-l' + Music.line)) { U.$('m-l' + Music.line).className = 'm-l'; }
+			Music.line = i;
+			var el = i >= 0 ? U.$('m-l' + i) : null;
+			if (el) {
+				el.className = 'm-l cur';
+				box.scrollTop = Math.max(0, el.offsetTop - Math.round(box.clientHeight / 3));
+			}
+		} else if (Player.dur > 30) {
+			var frac = Math.max(0, Math.min(1, (pos - 15) / (Player.dur - 45)));
+			box.scrollTop = Math.round(frac * Math.max(0, box.scrollHeight - box.clientHeight));
+		}
+	},
+
+	update: function () {
+		if (!U.$('music')) { return; }
+		var pct = Player.dur > 0 ? Math.min(100, 100 * Player.pos / Player.dur) : 0;
+		U.$('m-fill').style.width = pct.toFixed(1) + '%';
+		U.$('m-time').innerHTML = U.fmtTime(Player.pos) + (Player.dur ? ' / ' + U.fmtTime(Player.dur) : '');
+	},
+
+	onKey: function (k) {
+		switch (k) {
+			case tvKey.KEY_UP: case tvKey.KEY_CH_UP: case tvKey.KEY_RW:
+				Music.play(Music.index - 1); return true;
+			case tvKey.KEY_DOWN: case tvKey.KEY_CH_DOWN: case tvKey.KEY_FF:
+				Music.next(false); return true;
+			case tvKey.KEY_LEFT: Player.jump(-10); return true;
+			case tvKey.KEY_RIGHT: Player.jump(10); return true;
+			case tvKey.KEY_INFO:
+				Music.hidden = !Music.hidden;
+				Music.line = -1;
+				U.show('m-lyrics', !Music.hidden);
+				Music.tick(Player.estimate());
+				return true;
+		}
+		return false;
 	}
 };

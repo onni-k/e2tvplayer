@@ -154,6 +154,11 @@ var Api = {
 
 	/* URL of a recording - the OpenWebif /file supports Range requests, so seeking works */
 	fileUrl: function (path) { return Api.base() + '/file?file=' + encodeURIComponent(path); },
+	/* music on the box: folders and audio files (no path: the drives), cover pictures, lyrics */
+	music: function (path, ok, fail) { Api.get('/e2tvplayer/music', { path: path || '' }, ok, fail, 30000); },
+	musicLyrics: function (path, ok, fail) { Api.get('/e2tvplayer/music/lyrics', { path: path }, ok, fail, 15000); },
+	musicFileUrl: function (path) { return Api.base() + '/e2tvplayer/music/file?path=' + encodeURIComponent(path); },
+	coverUrl: function (path) { return Api.base() + '/e2tvplayer/music/cover?path=' + encodeURIComponent(path); },
 
 	/* live channel from the Enigma2 stream server (port 8001) */
 	streamUrl: function (sref) { return 'http://' + Api.hostname() + ':8001/' + sref; }

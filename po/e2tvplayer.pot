@@ -87,7 +87,7 @@ msgstr ""
 msgid "<span class=\"rec\">No connection to the box</span> &nbsp; "
 msgstr ""
 
-#: web/player.js android/PlayerActivity.kt
+#: web/player.js android/MusicActivity.kt android/PlayerActivity.kt
 msgid "Buffering…"
 msgstr ""
 
@@ -99,6 +99,10 @@ msgstr ""
 msgid "Relay failed – playing directly (no subtitles)"
 msgstr ""
 
+#: web/player.js
+msgid "The TV may not support this audio format, or the connection was lost."
+msgstr ""
+
 #: web/player.js android/PlayerActivity.kt
 msgid "Check that streaming (port 8001) is enabled on the box and a tuner is free."
 msgstr ""
@@ -107,11 +111,11 @@ msgstr ""
 msgid "The TV may not support the recording's format (e.g. subtitle or audio format), or the connection was lost."
 msgstr ""
 
-#: web/player.js android/PlayerActivity.kt
+#: web/player.js android/MusicActivity.kt android/PlayerActivity.kt
 msgid "Playback error"
 msgstr ""
 
-#: web/player.js android/PlayerActivity.kt
+#: web/player.js android/MusicActivity.kt android/PlayerActivity.kt
 msgid "❚❚ Paused"
 msgstr ""
 
@@ -187,7 +191,7 @@ msgstr ""
 msgid "not supported"
 msgstr ""
 
-#: web/player.js web/util.js
+#: web/player.js web/util.js web/views.js android/MainActivity.kt
 msgid "track "
 msgstr ""
 
@@ -351,6 +355,14 @@ msgstr ""
 msgid "Saving the picture failed"
 msgstr ""
 
+#: web/player.js
+msgid "▲▼ previous/next track &nbsp; ◀▶ 10 s &nbsp; OK pause &nbsp; INFO lyrics &nbsp; RETURN stop"
+msgstr ""
+
+#: web/player.js android/MusicActivity.kt
+msgid "No lyrics"
+msgstr ""
+
 #: web/subs.js
 msgid "box does not respond"
 msgstr ""
@@ -427,6 +439,10 @@ msgstr ""
 msgid "Channels"
 msgstr ""
 
+#: web/util.js web/views.js android/Box.kt android/MainActivity.kt android/Prefs.kt
+msgid "Music"
+msgstr ""
+
 #: web/util.js android/PlayerActivity.kt android/Prefs.kt
 msgid " (hard of hearing)"
 msgstr ""
@@ -469,10 +485,6 @@ msgstr ""
 
 #: web/util.js android/Box.kt
 msgid "Narrator"
-msgstr ""
-
-#: web/util.js android/Box.kt
-msgid "Music"
 msgstr ""
 
 #: web/util.js
@@ -780,7 +792,7 @@ msgid "<span class=\"k k-red\"></span>Timer"
 msgstr ""
 
 #: web/views.js
-msgid "<span class=\"k k-yellow\"></span>Recordings"
+msgid "<span class=\"k k-yellow\"></span>Music"
 msgstr ""
 
 #: web/views.js
@@ -839,6 +851,30 @@ msgstr ""
 msgid "This programme cannot be recorded (no event id)."
 msgstr ""
 
+#: web/views.js
+msgid "<span class=\"k k-yellow\"></span>Recordings"
+msgstr ""
+
+#: web/views.js
+msgid "Loading music…"
+msgstr ""
+
+#: web/views.js android/MainActivity.kt
+msgid "Drive"
+msgstr ""
+
+#: web/views.js android/MainActivity.kt
+msgid "♫ lyrics"
+msgstr ""
+
+#: web/views.js android/MainActivity.kt
+msgid "No music in this folder"
+msgstr ""
+
+#: web/views.js android/MainActivity.kt
+msgid "No drives found under /media"
+msgstr ""
+
 #: android/Box.kt
 msgid "OpenWebif requires a login – turn it off in the box settings"
 msgstr ""
@@ -885,6 +921,10 @@ msgstr ""
 
 #: android/MainActivity.kt
 msgid "OK watch / info   ·   red: timer   ·   ◀▶ programme   ·   ▲▼ channel   ·   ◀◀▶▶ ±2 h   ·   BACK channels"
+msgstr ""
+
+#: android/MainActivity.kt
+msgid "OK play   ·   ▲ up to tabs   ·   BACK parent folder"
 msgstr ""
 
 #: android/MainActivity.kt
@@ -949,6 +989,10 @@ msgstr ""
 
 #: android/MainActivity.kt
 msgid "Enter address"
+msgstr ""
+
+#: android/MusicActivity.kt
+msgid "▲▼ previous/next track   ·   ◀▶ 10 s   ·   OK pause   ·   INFO lyrics   ·   BACK stop"
 msgstr ""
 
 #: android/PlayerActivity.kt
