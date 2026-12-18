@@ -16,7 +16,8 @@ shot 01_search 2
 shot 02_update_offer 14              # box discovery on the local network; fake box has a newer APK
 key KEYCODE_BACK                     # not now
 shot 02_start_guide 4                # start view: the guide
-key KEYCODE_PROG_YELLOW              # guide -> recordings
+key KEYCODE_PROG_YELLOW              # guide -> music
+key KEYCODE_PROG_YELLOW              # music -> recordings
 shot 02_list 2
 key KEYCODE_DPAD_DOWN                # Series -> Test recording
 shot 03_details
