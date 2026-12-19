@@ -18,23 +18,26 @@ Versions are not repeated here; read them where they are set:
 - `enigma2/src/E2TVPlayer/` — box plugin (Python 3, Twisted resources under OpenWebif).
   `web.py` (all HTTP routes, Samsung zip/widgetlist, Tizen .wgt, logs), `subs.py` (DVB subtitles of
   recordings → PNG), `live.py` (live relay + subtitles), `shots.py` (screenshots, data folders),
-  `music.py` (music under /media: listing, MP3/FLAC tags, covers, lyrics),
+  `music.py` (music under /media: listing, MP3/FLAC tags, covers, lyrics), `radio.py` (internet radio:
+  RadioBrowser client, favourites/recent/region in radio.json, stream relay with ICY titles, logos),
   `info.py` (instructions page = plugin screen, .po reader), `langtest.py` (Orsay language test
   apps), `plugin.py` (Enigma2 entry). `enigma2/src/External/` is the OpenWebif hook.
 - `enigma2/src/E2TVPlayer/widget/` — the Samsung web app, shared by Orsay (2011–2014) and Tizen.
   `js/util.js` (I18n + translation data, helpers, Store), `api.js`, `listview.js`, `player.js`,
-  `subs.js`, `views.js` (recordings, channels, programme guide, music, settings), `main.js` (start-up,
-  keys). The music playing screen (`Music`) is in `player.js`.
+  `subs.js`, `views.js` (recordings, channels, programme guide, music, radio, settings), `main.js`
+  (start-up, keys). The music and radio playing screen (`Music`) is in `player.js`.
 - `enigma2/src/E2TVPlayer/tizen/` — Tizen package: `tizen-shim.js` (Orsay APIs on AVPlay),
   `loader.js` (loads the app code from the box, falls back to the packaged copy), `config.xml`.
 - `android/app/src/main/java/fi/e2tvplayer/` — Google TV app (Kotlin, Media3 ExoPlayer, FFmpeg
   audio). `MainActivity` (lists, guide and music tabs), `EpgGridView` (guide grid), `PlayerActivity`,
-  `MusicActivity` (music playing screen, `Covers`), `Box`
+  `MusicActivity` (music and radio playing screen, `Covers`), `Box`
   (OpenWebif HTTP, formatting), `I18n`, `Shots`.
 - `po/` — translations; `tools/i18n.py` generates the app data (see **Translations**).
-- `tests/web/` — jsdom tests of the Samsung apps; `tests/music_test.py` — the box's music module
-  (run by `npm test`); `tests/fake_box.py` + `tests/tv_test.sh` — emulator test of the Google TV app
-  against a simulated box, which serves the small music library in `tests/media`.
+- `tests/web/` — jsdom tests of the Samsung apps; `tests/music_test.py`, `tests/radio_test.py` — the
+  box's music and radio modules (run by `npm test`; radio without the internet: a fake RadioBrowser
+  and a local ICY server); `tests/fake_box.py` + `tests/tv_test.sh` — emulator test of the Google TV
+  app against a simulated box, which serves the small music library in `tests/media` and radio
+  stations on port 8002. Cloud sessions cannot reach radio-browser.info: say so when you report.
 - `docs/` — design notes. Read the one for the area you touch:
   [`samsung-orsay.md`](docs/samsung-orsay.md) (platform traps learned the hard way),
   [`programme-guide.md`](docs/programme-guide.md).
@@ -76,7 +79,7 @@ Finnish and a Swedish translation in the same change.
 | What you changed | Test |
 | --- | --- |
 | Samsung web app (Orsay/Tizen) | `cd tests/web && npm install && npm test` (also builds a .wgt and runs the loader) |
-| Box Python | the web tests import it; run the affected code with stub `Components` modules as the tests do; `music.py`: `python3 tests/music_test.py` |
+| Box Python | the web tests import it; run the affected code with stub `Components` modules as the tests do; `music.py`: `python3 tests/music_test.py`; `radio.py`: `python3 tests/radio_test.py` |
 | Google TV app | CI `tv-test` job (emulator + `tests/fake_box.py`); add a step and a screenshot to `tests/tv_test.sh` |
 
 `tests/test.ts` is only 30 s long: in `tests/tv_test.sh`, pause playback around long sequences of

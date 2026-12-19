@@ -140,13 +140,25 @@ key KEYCODE_DPAD_DOWN                # next track: folder cover, plain lyrics
 shot 18d_music_next 3
 key KEYCODE_BACK                     # back to the list on the track played last
 shot 18e_music_back 2
-key KEYCODE_BACK                     # album -> artist
-key KEYCODE_BACK                     # -> music
-key KEYCODE_BACK                     # -> hdd
-key KEYCODE_BACK                     # -> the drives
+key KEYCODE_PROG_YELLOW              # yellow: music -> radio (RadioBrowser answers and stations of the fake box)
+shot 19_radio_home 2
+key KEYCODE_DPAD_DOWN
+key KEYCODE_DPAD_DOWN                # the region: Finland
+key KEYCODE_DPAD_CENTER
+shot 19b_radio_stations 2            # logo, tags and codec in the details
+key KEYCODE_PROG_GREEN               # favourite
+shot 19c_radio_favourite 1
+key KEYCODE_DPAD_CENTER              # play: logo, song title from the ICY stream
+shot 19d_radio_playing 9
+key KEYCODE_DPAD_DOWN                # next station: no song titles
+shot 19e_radio_next 5
+key KEYCODE_BACK                     # back to the list on the station played last
+shot 19f_radio_back 2
+key KEYCODE_BACK                     # -> radio home: 1 favourite, 2 played
+shot 19g_radio_home_after 2
 key KEYCODE_BACK                     # -> recordings
 key KEYCODE_BACK                     # quit dialog
 shot 17_quit 2
 adb logcat -d > "$OUT/logcat.txt"
-grep -E "FATAL|ExoPlayerImpl|E2TVPlayer|music error|PlaybackException|Ffmpeg|ffmpeg|AudioTrack: |DefaultAudioSink" "$OUT/logcat.txt" | head -80 > "$OUT/logcat_important.txt"
+grep -E "FATAL|ExoPlayerImpl|E2TVPlayer|music error|radio error|PlaybackException|Ffmpeg|ffmpeg|AudioTrack: |DefaultAudioSink" "$OUT/logcat.txt" | head -80 > "$OUT/logcat_important.txt"
 exit 0

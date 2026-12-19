@@ -1,7 +1,7 @@
 # E2TVPlayer
 
 Watch the recordings and live TV of an Enigma2 box (OpenViX etc.), with subtitles, on your television through OpenWebif,
-and play the music on the box's drives with cover pictures and lyrics.
+play the music on the box's drives with cover pictures and lyrics, and listen to internet radio.
 
 | Part | Directory | What |
 |---|---|---|
@@ -104,12 +104,29 @@ and network shares under `/media` and their folders; OK plays a track and the re
   Timed lyrics (LRC) follow the song; plain text scrolls along.
 - Keys while playing: ▲▼ (CH+/−) previous/next track, ◀▶ 10 s, OK pause, INFO lyrics on/off, RETURN/BACK stop.
 
+## Internet radio
+
+After Music, yellow goes to **Radio** (Google TV: the Radio tab). The stations come from the
+[RadioBrowser](https://www.radio-browser.info/) database, which the box asks directly (no other plugin needed).
+
+- The first page: favourites, recently played, the stations of your region (first by the app language: Finnish →
+  Finland, Swedish → Sweden, English → stations in English), and lists of countries and languages. The country or
+  language chosen last becomes the region.
+- Green (Google TV also long OK) adds or removes a favourite, also while the station plays. Favourites and the
+  recent list are kept on the box, so all TVs share them.
+- The playing screen shows the station's logo and the song titles the station sends. Keys: ▲▼ (CH+/−) previous/next
+  station, OK pause, green favourite, INFO titles on/off, RETURN/BACK stop.
+- Samsung TVs play the stations through the box, which reads the song titles; HLS stations play directly (no titles).
+  Google TV plays them directly and reads the titles itself.
+
 ## Data on the box
 
 | Path | |
 |---|---|
 | `/media/hdd/e2tvplayer/screenshots` | screenshots taken from the TOOLS menu |
 | `/media/hdd/e2tvplayer/subtitles` | extracted subtitles of recordings (removed when the recording is deleted) |
+| `/media/hdd/e2tvplayer/radio/radio.json` | radio favourites, recently played and the region |
+| `/media/hdd/e2tvplayer/radio-logos` | station logos fetched by the box |
 | `/media/hdd/e2tvplayer/music-covers` | smaller copies of big cover pictures (needs ffmpeg) |
 | `/media/hdd/e2tvplayer/e2tvplayer.log` | log of the TV apps: start-up (device, version, language) and updates (Samsung sync, package downloads) |
 
@@ -129,6 +146,8 @@ Without `/media/hdd` the folders are under `/tmp`. Folders from older versions a
 | `/e2tvplayer/live`, `/livesubs`, `/liveimg` | live relay and its subtitles (Samsung) |
 | `/e2tvplayer/music?path=`, `/music/cover?path=`, `/music/lyrics?path=` | music: folders and tracks, cover pictures, lyrics |
 | `/e2tvplayer/music/file?path=` | an audio file (Range requests for seeking) |
+| `/e2tvplayer/radio` (`?lang=`, `?by=country\|language\|tag\|name&value=`, `?list=countries\|languages`) | radio: first page, station lists |
+| `/e2tvplayer/radio/fav?uuid=&on=`, `/radio/play?uuid=`, `/radio/now?uuid=`, `/radio/logo?uuid=`, `/radio/stream?uuid=` | favourites, play (recent + stream address), song title, logo, relay |
 | `/e2tvplayer/screenshot` (POST), `/shots`, `/shot/<name>` | screenshots |
 | `/e2tvplayer/log` (`?m=`), `/logs` | start-up log entries of the apps, log view |
 | `/e2tvplayer/E2LangTestA.zip`, `E2LangTestB.zip`, `/langtest?on=0\|1` | Orsay language test apps (off by default; `?on=1` installs them with User App Sync) and `?tv=0\|1` for the TV plugin language |

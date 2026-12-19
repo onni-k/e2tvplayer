@@ -25,7 +25,7 @@ import java.util.Calendar
 
 /** A row in the list: recording, folder, bouquet, channel, music folder or track. */
 class Row(
-    val type: String,             // up, dir, movie, bouquet, service, mup, mdir, track
+    val type: String,             // up, dir, movie, bouquet, service, mup, mdir, track, station, r* (radio menus)
     val title: String,
     val sub: String = "",
     val right: String = "",
@@ -49,6 +49,7 @@ class MainActivity : Activity() {
     private lateinit var tabCh: TextView
     private lateinit var tabEpg: TextView
     private lateinit var tabMusic: TextView
+    private lateinit var tabRadio: TextView
     private lateinit var dCover: android.widget.ImageView
     private lateinit var epg: EpgGridView
     private lateinit var content: View
@@ -65,7 +66,7 @@ class MainActivity : Activity() {
     private lateinit var footer: TextView
     private val ui = Handler(Looper.getMainLooper())
 
-    private var mode = "movies"                 // movies, channels, epg, music
+    private var mode = "movies"                 // movies, channels, epg, music, radio
     private var epgBouquet: JSONObject? = null
     private var epgServices: List<JSONObject> = emptyList()
     private val epgQueue = ArrayList<String>()
@@ -86,6 +87,9 @@ class MainActivity : Activity() {
     /** music: the listing of the folder open (path "" = the drives) */
     private var musicData: JSONObject? = null
     private val musicRemember = HashMap<String, Int>()
+    /** radio: the first page from the box (favourites, recent, region) and the pages opened from it */
+    private var radioHome: JSONObject? = null
+    private val radioStack = ArrayList<RadioLevel>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -96,6 +100,7 @@ class MainActivity : Activity() {
         tabCh = findViewById(R.id.tabCh)
         tabEpg = findViewById(R.id.tabEpg)
         tabMusic = findViewById(R.id.tabMusic)
+        tabRadio = findViewById(R.id.tabRadio)
         dCover = findViewById(R.id.dCover)
         epg = findViewById(R.id.epg)
         content = findViewById(R.id.content)
@@ -114,6 +119,7 @@ class MainActivity : Activity() {
         tabCh.text = T("Channels")
         tabEpg.text = T("Guide")
         tabMusic.text = T("Music")
+        tabRadio.text = T("Radio")
         tabSet.text = T("Settings")
         langCur = I18n.cur()
         Box.hello(BuildConfigCompat.version(this))
@@ -130,6 +136,7 @@ class MainActivity : Activity() {
         tabCh.setOnClickListener { showChannels() }
         tabEpg.setOnClickListener { showEpg() }
         tabMusic.setOnClickListener { showMusic() }
+        tabRadio.setOnClickListener { showRadio() }
         epg.needEvents = { ref -> queueEpg(ref) }
         epg.onWatch = { row -> watchFromEpg(row) }
         epg.onInfo = { row, ev -> epgInfo(row, ev) }
@@ -167,6 +174,8 @@ class MainActivity : Activity() {
         // after playback, refresh the progress bars
         if (mode == "movies" && movieData != null) renderMovies(currentIndex())
         MusicActivity.lastPath?.let { p -> if (mode == "music") adapter.rows.indexOfFirst { it.path == p }.takeIf { it >= 0 }?.let { renderMusic(it) } }
+        MusicActivity.lastStation?.let { p -> if (mode == "radio") refreshRadio(p) }
+        MusicActivity.lastStation = null
         MusicActivity.lastPath = null
         if (mode == "epg") {
             PlayerActivity.lastRef?.let { epg.selectRef(it) }
@@ -222,6 +231,7 @@ class MainActivity : Activity() {
         tabCh.isSelected = mode == "channels"
         tabEpg.isSelected = mode == "epg"
         tabMusic.isSelected = mode == "music"
+        tabRadio.isSelected = mode == "radio"
         epg.visibility = if (mode == "epg") View.VISIBLE else View.GONE
         content.visibility = if (mode == "epg") View.GONE else View.VISIBLE
         tabSort.visibility = if (mode == "movies") View.VISIBLE else View.GONE
@@ -230,6 +240,7 @@ class MainActivity : Activity() {
             "movies" -> T("OK play   ·   long OK: menu (delete, from start)   ·   ▲ up to tabs   ·   BACK parent folder")
             "epg" -> T("OK watch / info   ·   red: timer   ·   ◀▶ programme   ·   ▲▼ channel   ·   ◀◀▶▶ ±2 h   ·   BACK channels")
             "music" -> T("OK play   ·   ▲ up to tabs   ·   BACK parent folder")
+            "radio" -> T("OK play   ·   green or long OK: favourite   ·   ▲ up to tabs   ·   BACK back")
             else -> T("OK watch   ·   ▲ up to tabs   ·   BACK back")
         }
     }
@@ -254,7 +265,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun activeTab(): TextView = when (mode) { "movies" -> tabRec; "music" -> tabMusic; else -> tabCh }
+    private fun activeTab(): TextView = when (mode) { "movies" -> tabRec; "music" -> tabMusic; "radio" -> tabRadio; else -> tabCh }
 
     private fun currentIndex(): Int {
         val f = list.focusedChild ?: return 0
@@ -268,6 +279,8 @@ class MainActivity : Activity() {
         dDesc.text = r?.desc ?: ""
         if (r != null && (r.type == "track" || (r.type == "mdir" && r.sub == T("Folder")))) {
             Covers.load(r.path, dCover, 440)
+        } else if (r != null && r.type == "station" && r.file?.optBoolean("logo") == true) {
+            Covers.loadUrl(Covers.logoUrl(r.path), dCover, 440)
         } else {
             dCover.tag = null
             dCover.visibility = View.GONE
@@ -769,6 +782,185 @@ class MainActivity : Activity() {
         })
     }
 
+    // ---------------------------------------------------------------- radio
+
+    /** A radio page: home, favourites/recent/stations (station JSON) or countries/languages. */
+    class RadioLevel(val kind: String, val title: String, val items: JSONArray, var index: Int = 0)
+
+    private fun showRadio() {
+        mode = "radio"
+        updateTabs()
+        if (radioStack.isEmpty() || radioHome == null) loadRadioHome(0) else renderRadio(radioStack.last().index)
+    }
+
+    private fun loadRadioHome(index: Int) {
+        val gen = ++loadGen
+        setBusy(true)
+        Box.get("/e2tvplayer/radio", mapOf("lang" to I18n.cur()), timeoutMs = 20000, ok = { h ->
+            if (gen != loadGen) return@get
+            setBusy(false)
+            if (h.has("error")) { radioFailed(h.optString("error")); return@get }
+            radioHome = h
+            radioStack.clear()
+            radioStack.add(RadioLevel("home", "", JSONArray()))
+            if (mode == "radio") renderRadio(index)
+        }, fail = { err -> if (gen == loadGen) radioFailed(err) })
+    }
+
+    private fun radioFailed(err: String) {
+        setBusy(false)
+        radioHome = null
+        radioStack.clear()
+        crumb.text = T("Radio")
+        setRows(emptyList(), 0, "$err\n\n" + T("Check the box address: Settings"))
+    }
+
+    private fun isRadioFav(uuid: String): Boolean {
+        val f = radioHome?.optJSONArray("favs") ?: return false
+        return (0 until f.length()).any { f.optJSONObject(it)?.optString("uuid") == uuid }
+    }
+
+    private fun stationRow(s: JSONObject): Row {
+        val tags = s.optJSONArray("tags")
+        val tagList = if (tags == null) emptyList() else (0 until tags.length()).map { tags.optString(it) }
+        val codec = s.optString("codec") + (if (s.optInt("bitrate") > 0) " " + s.optInt("bitrate") + " kbit/s" else "")
+        val meta = StringBuilder()
+        if (s.optString("country").isNotEmpty()) meta.append(Html.escapeHtml(s.optString("country")))
+            .append(if (s.optString("language").isNotEmpty()) " · " + Html.escapeHtml(s.optString("language")) else "").append("<br/>")
+        if (tagList.isNotEmpty()) meta.append(Html.escapeHtml(tagList.joinToString(", "))).append("<br/>")
+        meta.append(Html.escapeHtml(codec + if (s.optBoolean("hls")) " · HLS" else ""))
+        val home = s.optString("homepage").removePrefix("https://").removePrefix("http://").trimEnd('/')
+        if (home.isNotEmpty()) meta.append("<br/>").append(Html.escapeHtml(home))
+        val uuid = s.optString("uuid")
+        return Row(
+            type = "station", title = s.optString("name"), icon = "◉",
+            sub = (listOf(s.optString("country"), codec.trim()) + tagList).filter { it.isNotEmpty() }.joinToString(" · "),
+            right = if (isRadioFav(uuid)) "★" else "", meta = meta.toString(), path = uuid, file = s
+        )
+    }
+
+    private fun renderRadio(index: Int?, focus: Boolean = true) {
+        val level = radioStack.lastOrNull() ?: return
+        val h = radioHome ?: return
+        val rows = ArrayList<Row>()
+        when (level.kind) {
+            "home" -> {
+                val favs = h.optJSONArray("favs")?.length() ?: 0
+                val recent = h.optJSONArray("recent")?.length() ?: 0
+                rows.add(Row("rfavs", T("Favourites"), favs.toString() + T(" stations"), icon = "★"))
+                rows.add(Row("rrecent", T("Recently played"), recent.toString() + T(" stations"), icon = "↺"))
+                h.optJSONObject("region")?.takeIf { it.optString("code").isNotEmpty() }?.let {
+                    rows.add(Row("rregion", it.optString("name").ifEmpty { it.optString("code") },
+                        if (it.optString("kind") == "language") T("Stations in this language") else T("Stations of this country"), icon = "▸"))
+                }
+                rows.add(Row("rcountries", T("Countries"), T("Choose the stations by country"), icon = "▸"))
+                rows.add(Row("rlanguages", T("Languages"), T("Choose the stations by language"), icon = "▸"))
+            }
+            "countries", "languages" -> for (i in 0 until level.items.length()) level.items.optJSONObject(i)?.let {
+                rows.add(Row(if (level.kind == "countries") "rcountry" else "rlanguage", it.optString("name"), "", icon = "▸",
+                    right = it.optInt("count").toString(), ref = it.optString("code")))
+            }
+            else -> for (i in 0 until level.items.length()) level.items.optJSONObject(i)?.let { rows.add(stationRow(it)) }
+        }
+        val title = when (level.kind) { "home" -> ""; "rfavs" -> T("Favourites"); "rrecent" -> T("Recently played"); else -> level.title }
+        crumb.text = T("Radio") + (if (title.isNotEmpty()) " › $title" else "") + (if (level.kind != "home") "  (${level.items.length()})" else "")
+        val empty = when (level.kind) {
+            "rfavs" -> T("No favourites yet: green adds the station chosen")
+            "rrecent" -> T("No stations played yet")
+            else -> T("No stations")
+        }
+        setRows(rows, index ?: level.index, empty, focus)
+    }
+
+    private fun pushRadio(level: RadioLevel) {
+        radioStack.lastOrNull()?.index = currentIndex()
+        radioStack.add(level)
+        renderRadio(0)
+    }
+
+    private fun popRadio() {
+        radioStack.removeAt(radioStack.size - 1)
+        val level = radioStack.last()
+        if (level.kind == "home") loadRadioHome(level.index) else renderRadio(level.index)   // the favourites may have changed
+    }
+
+    private fun openRadioItems(kind: String, title: String) {
+        setBusy(true)
+        Box.get("/e2tvplayer/radio", mapOf("list" to kind), timeoutMs = 20000, ok = { r ->
+            setBusy(false)
+            if (r.has("error")) { toast(r.optString("error")); return@get }
+            pushRadio(RadioLevel(kind, title, r.optJSONArray("items") ?: JSONArray()))
+        }, fail = { err -> setBusy(false); toast(err) })
+    }
+
+    private fun openRadioStations(by: String, code: String, name: String, remember: Boolean) {
+        setBusy(true)
+        Box.get("/e2tvplayer/radio", mapOf("by" to by, "value" to code, "remember" to (if (remember) "1" else "0"), "name" to name),
+            timeoutMs = 20000, ok = { r ->
+                setBusy(false)
+                if (r.has("error")) { toast(r.optString("error")); return@get }
+                if (remember) radioHome?.put("region", JSONObject().put("kind", by).put("code", code).put("name", name))
+                pushRadio(RadioLevel("stations", name, r.optJSONArray("stations") ?: JSONArray()))
+            }, fail = { err -> setBusy(false); toast(err) })
+    }
+
+    private fun toggleRadioFav(pos: Int) {
+        val r = adapter.rows.getOrNull(pos)?.takeIf { it.type == "station" } ?: return
+        val s = r.file ?: return
+        val on = !isRadioFav(r.path)
+        Box.get("/e2tvplayer/radio/fav", mapOf("uuid" to r.path, "on" to if (on) "1" else "0"), ok = { res ->
+            if (res.has("error")) { toast(res.optString("error")); return@get }
+            radioFavChanged(s, on)
+            toast((if (on) T("Added to favourites: ") else T("Removed from favourites: ")) + r.title)
+            val level = radioStack.lastOrNull()
+            if (level?.kind == "rfavs") {
+                radioStack[radioStack.size - 1] = RadioLevel("rfavs", level.title, radioHome?.optJSONArray("favs") ?: JSONArray())
+            }
+            renderRadio(pos.coerceAtMost(maxOf(0, (radioStack.lastOrNull()?.items?.length() ?: 1) - 1)))
+        }, fail = { err -> toast(err) })
+    }
+
+    private fun radioFavChanged(s: JSONObject, on: Boolean) {
+        val h = radioHome ?: return
+        val old = h.optJSONArray("favs") ?: JSONArray()
+        val favs = JSONArray()
+        for (i in 0 until old.length()) old.optJSONObject(i)?.takeIf { it.optString("uuid") != s.optString("uuid") }?.let { favs.put(it) }
+        if (on) favs.put(s)
+        h.put("favs", favs)
+    }
+
+    /** back from playing: favourites and recent may have changed; the list returns to the station played last */
+    private fun refreshRadio(uuid: String) {
+        Box.get("/e2tvplayer/radio", mapOf("lang" to I18n.cur()), timeoutMs = 20000, ok = { h ->
+            if (h.has("error") || mode != "radio" || radioStack.isEmpty()) return@get
+            radioHome = h
+            val level = radioStack.last()
+            if (level.kind == "rfavs" || level.kind == "rrecent") {
+                radioStack[radioStack.size - 1] = RadioLevel(level.kind, level.title,
+                    h.optJSONArray(if (level.kind == "rfavs") "favs" else "recent") ?: JSONArray(), level.index)
+            }
+            renderRadio(null)
+            adapter.rows.indexOfFirst { it.path == uuid }.takeIf { it >= 0 }?.let { renderRadio(it) }
+        }, fail = { })
+    }
+
+    private fun playStation(pos: Int) {
+        val level = radioStack.lastOrNull() ?: return
+        val stations = JSONArray()
+        var index = 0
+        for (i in adapter.rows.indices) {
+            val r = adapter.rows[i]
+            if (r.type != "station") continue
+            if (i == pos) index = stations.length()
+            stations.put(JSONObject(r.file.toString()).put("fav", isRadioFav(r.path)))
+        }
+        level.index = pos
+        startActivity(Intent(this, MusicActivity::class.java).apply {
+            putExtra("stations", stations.toString())
+            putExtra("index", index)
+        })
+    }
+
     // ---------------------------------------------------------------- settings
 
     private fun settings() {
@@ -865,10 +1057,11 @@ class MainActivity : Activity() {
         Box.host = v
         root = null; dir = null; movieData = null; remember.clear()
         musicData = null; musicRemember.clear(); Box.prefs.edit().remove("musicPath").apply()
+        radioHome = null; radioStack.clear()
         bouquets = emptyList(); bouquet = null; services = emptyList()
         refreshStatus()
         Update.check(this)
-        if (!started) showStart() else if (mode == "movies") showMovies() else if (mode == "music") showMusic() else showChannels()
+        if (!started) showStart() else when (mode) { "movies" -> showMovies(); "music" -> showMusic(); "radio" -> showRadio(); else -> showChannels() }
     }
 
     private var started = false
@@ -876,7 +1069,7 @@ class MainActivity : Activity() {
     /** the first view: Settings → Start view (the guide by default) */
     private fun showStart() {
         started = true
-        when (Prefs.get("startView")) { "movies" -> showMovies(); "channels" -> showChannels(); "music" -> showMusic(); else -> showEpg() }
+        when (Prefs.get("startView")) { "movies" -> showMovies(); "channels" -> showChannels(); "music" -> showMusic(); "radio" -> showRadio(); else -> showEpg() }
     }
 
     private fun findBox(first: Boolean) {
@@ -918,12 +1111,20 @@ class MainActivity : Activity() {
             "mup" -> musicUp()
             "mdir" -> openMusicDir(r.path)
             "track" -> playMusic(r)
+            "station" -> playStation(pos)
+            "rfavs", "rrecent" -> radioHome?.optJSONArray(if (r.type == "rfavs") "favs" else "recent")?.let {
+                pushRadio(RadioLevel(r.type, r.title, it))
+            }
+            "rregion" -> radioHome?.optJSONObject("region")?.let { openRadioStations(it.optString("kind"), it.optString("code"), it.optString("name"), false) }
+            "rcountries", "rlanguages" -> openRadioItems(if (r.type == "rcountries") "countries" else "languages", r.title)
+            "rcountry", "rlanguage" -> openRadioStations(if (r.type == "rcountry") "country" else "language", r.ref, r.title, true)
         }
     }
 
     private fun longPress(pos: Int) {
         val r = adapter.rows.getOrNull(pos) ?: return
         if (r.type == "movie") movieMenu(r)
+        if (r.type == "station") toggleRadioFav(pos)
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -946,9 +1147,9 @@ class MainActivity : Activity() {
                     adapter.rows.getOrNull(pos)?.takeIf { it.type == "movie" }?.let { confirmDelete(it) }
                     return true
                 }
-                KeyEvent.KEYCODE_PROG_GREEN -> { toggleSort(); return true }
+                KeyEvent.KEYCODE_PROG_GREEN -> { if (mode == "radio") toggleRadioFav(pos) else toggleSort(); return true }
                 KeyEvent.KEYCODE_PROG_YELLOW -> {
-                    when (mode) { "movies" -> showChannels(); "channels" -> showEpg(); "epg" -> showMusic(); else -> showMovies() }
+                    when (mode) { "movies" -> showChannels(); "channels" -> showEpg(); "epg" -> showMusic(); "music" -> showRadio(); else -> showMovies() }
                     return true
                 }
                 KeyEvent.KEYCODE_PROG_BLUE, KeyEvent.KEYCODE_SETTINGS -> { settings(); return true }
@@ -968,6 +1169,8 @@ class MainActivity : Activity() {
             mode == "epg" -> showChannels()
             mode == "music" && musicData?.optString("path").orEmpty().isNotEmpty() -> musicUp()
             mode == "music" -> showMovies()
+            mode == "radio" && radioStack.size > 1 -> popRadio()
+            mode == "radio" -> showMovies()
             !focusInList && adapter.rows.isNotEmpty() -> setRows(adapter.rows, 0, "")
             else -> confirmExit()
         }

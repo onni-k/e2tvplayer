@@ -61,6 +61,7 @@ android {
 dependencies {
     val media3 = "1.3.1"
     implementation("androidx.media3:media3-exoplayer:$media3")
+    implementation("androidx.media3:media3-exoplayer-hls:$media3")     // internet radio: many stations are HLS
     implementation("androidx.media3:media3-ui:$media3")
     // FFmpeg audio decoder (AC-3, E-AC-3, AAC, MP2 ...) to PCM: audio plays even if the TV has no Dolby
     implementation("org.jellyfin.media3:media3-ffmpeg-decoder:$media3+")

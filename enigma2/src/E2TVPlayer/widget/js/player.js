@@ -108,7 +108,8 @@ var Player = {
 			return;
 		}
 		Player.stop();
-		var hint = it && it.music ? T('The TV may not support this audio format, or the connection was lost.') : it && it.live ?
+		var hint = it && it.radio ? T('The station may be off the air, or the TV cannot play its stream.') :
+			it && it.music ? T('The TV may not support this audio format, or the connection was lost.') : it && it.live ?
 			T('Check that streaming (port 8001) is enabled on the box and a tuner is free.') :
 			T('The TV may not support the recording\'s format (e.g. subtitle or audio format), or the connection was lost.');
 		Dialog.alert(T('Playback error'), msg + '. ' + hint);
@@ -766,6 +767,8 @@ var Music = {
 		c.style.backgroundImage = '';
 		U.show('m-cover', false);
 		U.show('m-note', true);
+		U.$('m-note').innerHTML = Music.radio ? '◉' : '♪';
+		if (!url) { return; }
 		img.onload = function () {
 			if (Music.coverUrl !== url) { return; }
 			c.style.backgroundImage = 'url("' + url + '")';
@@ -777,14 +780,109 @@ var Music = {
 
 	start: function (list, index) {
 		Music.build();
+		Music.radio = false;
 		Music.list = list || [];
 		Music.play(index);
+	},
+
+	/* ---- internet radio on the same screen: the logo, the station and the song titles it sends */
+	radio: false,
+	station: null,
+	nowTimer: null,
+	nowTitle: '',
+	titles: [],
+	gen: 0,
+
+	startRadio: function (list, index) {
+		Music.build();
+		Music.radio = true;
+		Music.list = list || [];
+		Music.play(index);
+	},
+
+	playStation: function (i) {
+		var n = Music.list.length, gen = ++Music.gen;
+		if (!n) { return; }
+		Music.index = (i + n) % n;
+		var s = Music.list[Music.index];
+		U.busy(true, s.name);
+		Api.radioPlay(s.uuid, function (r) {
+			U.busy(false);
+			if (gen !== Music.gen) { return; }
+			if (!r || r.error) { U.toast((r && r.error) || T('The station could not be opened.'), 4000); return; }
+			var st = r.station || s;
+			/* the box relays plain streams (old TVs: no modern HTTPS; the relay reads the song titles) */
+			var url = r.relay ? Api.base() + r.relay : r.url;
+			if (st.hls && document.documentElement.className.indexOf('tizen') < 0) { url += '|COMPONENT=HLS'; }
+			Player.onStopped = function () {
+				Music.hide();
+				if (App.view === 'radio') { Views.radio.render(Music.index); }
+			};
+			Player.play({ title: st.name, sub: st.country || '', url: url, length: 0, live: false, music: true, radio: true,
+				key: null, uuid: st.uuid }, 0);
+			if (!Player.active) { return; }
+			U.show('music', true);
+			Music.station = st;
+			Music.showCover(st.logo ? Api.radioLogoUrl(st.uuid) : '');
+			U.$('m-title').innerHTML = U.esc(st.name);
+			U.$('m-artist').innerHTML = '';
+			Music.radioInfo();
+			U.$('m-keys').innerHTML = T('▲▼ previous/next station &nbsp; OK pause &nbsp; green favourite &nbsp; INFO titles &nbsp; RETURN stop');
+			Music.nowTitle = '';
+			Music.titles = [];
+			if (Music.nowTimer) { clearInterval(Music.nowTimer); }
+			Music.nowTimer = r.relay ? setInterval(Music.pollNow, 8000) : null;
+			Music.renderTitles();
+			if (r.relay) { setTimeout(Music.pollNow, 3000); }
+			Music.update();
+		}, function (err) {
+			U.busy(false);
+			if (gen === Music.gen) { U.toast(err, 4000); }
+		});
+	},
+
+	radioInfo: function () {
+		var st = Music.station || {};
+		U.$('m-album').innerHTML = (Views.radio.isFav(st.uuid) ? '★ ' : '') + U.esc([st.country, (st.codec || '') +
+			(st.bitrate ? ' ' + st.bitrate + ' kbit/s' : ''), (Music.index + 1) + ' / ' + Music.list.length].join(' · ').replace(/^( · )+/, ''));
+	},
+
+	pollNow: function () {
+		var it = Player.item;
+		if (!Player.active || !it || !it.radio) { return; }
+		Api.radioNow(it.uuid, function (r) {
+			if (!Player.item || Player.item.uuid !== it.uuid || !r) { return; }
+			var t = r.title || '';
+			if (t === Music.nowTitle) { return; }
+			Music.nowTitle = t;
+			U.$('m-artist').innerHTML = U.esc(t);
+			if (t) {
+				var d = new Date();
+				Music.titles.unshift(d.getHours() + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes() + '  ' + t);
+				Music.titles = Music.titles.slice(0, 8);
+			}
+			Music.renderTitles();
+		}, function () { });
+	},
+
+	renderTitles: function () {
+		var h = [], i, st = Music.station || {};
+		U.show('m-lyrics', !Music.hidden);
+		for (i = 0; i < Music.titles.length; i++) { h.push('<div class="m-l' + (i ? '' : ' cur') + '">' + U.esc(Music.titles[i]) + '</div>'); }
+		if (!Music.titles.length) {
+			h.push('<div class="m-none">' + U.esc(Music.nowTimer ? T('Waiting for the song title…') :
+				T('The song titles of this station are not shown.')) + '</div>');
+		}
+		if (st.tags && st.tags.length) { h.push('<div class="m-none" style="margin-top:18px">' + U.esc(st.tags.join(', ')) + '</div>'); }
+		U.$('m-lines').innerHTML = h.join('');
+		U.$('m-lyrics').scrollTop = 0;
 	},
 
 	file: function () { return Music.list[Music.index] || null; },
 
 	play: function (i) {
 		var n = Music.list.length;
+		if (Music.radio) { Music.playStation(i); return; }
 		if (!n) { return; }
 		Music.index = (i + n) % n;
 		var f = Music.file();
@@ -811,9 +909,14 @@ var Music = {
 		Music.update();
 	},
 
-	hide: function () { U.show('music', false); Music.lyr = null; },
+	hide: function () {
+		U.show('music', false);
+		Music.lyr = null;
+		if (Music.nowTimer) { clearInterval(Music.nowTimer); Music.nowTimer = null; }
+	},
 
 	next: function (auto) {
+		if (Music.radio && auto) { Player.stop(); U.toast(T('The station stopped sending.'), 4000); return; }
 		if (auto && Music.index >= Music.list.length - 1) { Player.stop(); return; }   /* the folder has played */
 		Music.play(Music.index + 1);
 	},
@@ -846,6 +949,7 @@ var Music = {
 	/* timed lyrics follow the song; plain text scrolls along with the playing position */
 	tick: function (pos) {
 		var r = Music.lyr, box = U.$('m-lyrics');
+		if (Music.radio) { return; }
 		if (!r || Music.hidden || !box) { return; }
 		if (r.type === 'lrc') {
 			var i = -1, k;
@@ -866,12 +970,25 @@ var Music = {
 
 	update: function () {
 		if (!U.$('music')) { return; }
-		var pct = Player.dur > 0 ? Math.min(100, 100 * Player.pos / Player.dur) : 0;
+		var pct = Player.dur > 0 && !Music.radio ? Math.min(100, 100 * Player.pos / Player.dur) : 0;
+		U.show('m-bar', !Music.radio);
 		U.$('m-fill').style.width = pct.toFixed(1) + '%';
-		U.$('m-time').innerHTML = U.fmtTime(Player.pos) + (Player.dur ? ' / ' + U.fmtTime(Player.dur) : '');
+		U.$('m-time').innerHTML = U.fmtTime(Player.pos) + (Player.dur && !Music.radio ? ' / ' + U.fmtTime(Player.dur) : '');
 	},
 
 	onKey: function (k) {
+		if (Music.radio) {
+			switch (k) {
+				case tvKey.KEY_LEFT: case tvKey.KEY_RIGHT: return true;   /* a live stream: nothing to skip */
+				case tvKey.KEY_GREEN:
+					Views.radio.toggleFav(Music.station, function () { Music.radioInfo(); });
+					return true;
+				case tvKey.KEY_INFO:
+					Music.hidden = !Music.hidden;
+					U.show('m-lyrics', !Music.hidden);
+					return true;
+			}
+		}
 		switch (k) {
 			case tvKey.KEY_UP: case tvKey.KEY_CH_UP: case tvKey.KEY_RW:
 				Music.play(Music.index - 1); return true;

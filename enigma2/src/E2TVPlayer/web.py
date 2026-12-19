@@ -12,6 +12,7 @@ from __future__ import absolute_import, print_function
 
 import io
 import json
+import threading
 import os
 import re
 import time
@@ -22,7 +23,7 @@ try:
 except ImportError:  # pragma: no cover - for testing only
 	resource = None
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 APP_ID = "E2Tallenteet"   # the TV's internal id is kept: an update replaces the old app
 APP_TITLE = "E2TVPlayer"
 MOUNT = "e2tvplayer"
@@ -420,6 +421,8 @@ if resource is not None:
 				return self.render_subs(request, path[0])
 			if path and path[0] == "music":
 				return self.render_music(request, path[1] if len(path) > 1 else "")
+			if path and path[0] == "radio":
+				return self.render_radio(request, path[1] if len(path) > 1 else "")
 			if path and path[0] in ("live", "livesubs", "liveimg"):
 				return self.render_live(request, path[0])
 			if path and path[-1].startswith("E2LangTest") and path[-1].endswith(".zip"):
@@ -572,6 +575,53 @@ if resource is not None:
 				return 200, b"application/json; charset=utf-8", json.dumps(data).encode("utf-8")
 			return _threaded(request, work, b"max-age=3600" if what == "cover" else b"no-cache")
 
+		def render_radio(self, request, what):
+			"""/e2tvplayer/radio?lang=fi (favourites, recent, region), ?by=country|language|tag|name&value=,
+			?list=countries|languages; /radio/fav?uuid=&on=1|0, /radio/play?uuid= (recent + stream URLs),
+			/radio/stream?uuid= (relay), /radio/now?uuid= (song title), /radio/logo?uuid="""
+			from . import radio
+			radio.VERSION = VERSION
+
+			def arg(name, default=""):
+				v = request.args.get(name.encode("ascii")) or request.args.get(name)
+				return _to_str(v[0]) if v else default
+			request.setHeader(b"Access-Control-Allow-Origin", b"*")
+			uuid = arg("uuid")
+			if what == "stream":
+				return _radio_relay(request, uuid)
+
+			def work():
+				if what == "logo":
+					c = radio.logo(uuid)
+					return (200, c[0].encode("ascii"), c[1]) if c else (404, b"image/png", b"")
+				if what == "fav":
+					data = {"uuid": uuid, "fav": radio.set_fav(uuid, arg("on", "1") == "1")}
+				elif what == "play":
+					s = radio.played(uuid)
+					ext = ".aac" if "AAC" in s.get("codec", "") else ".mp3"
+					data = {"station": s, "fav": radio.is_fav(uuid), "url": s["url"],
+						"relay": None if s.get("hls") else "/e2tvplayer/radio/stream?uuid=%s&f=%s" % (uuid, ext)}
+				elif what == "now":
+					data = radio.now(uuid)
+				elif arg("list") == "countries":
+					data = {"items": radio.countries()}
+				elif arg("list") == "languages":
+					data = {"items": radio.languages()}
+				elif arg("by"):
+					data = {"stations": radio.mark(radio.stations(arg("by"), arg("value")))}
+					if arg("remember") == "1" and arg("by") in ("country", "language"):
+						radio.set_region(arg("by"), arg("value"), arg("name"))
+				else:
+					data = radio.home(arg("lang", "fi"))
+				return 200, b"application/json; charset=utf-8", json.dumps(data).encode("utf-8")
+
+			def safe_work():
+				try:
+					return work()
+				except (IOError, OSError, KeyError, ValueError) as e:
+					return 200, b"application/json; charset=utf-8", json.dumps({"error": str(e)}).encode("utf-8")
+			return _threaded(request, safe_work, b"max-age=86400" if what == "logo" else b"no-cache")
+
 		def render_subs(self, request, what):
 			"""/e2tvplayer/subs?file=..[&track=..&from=N]  ja  /e2tvplayer/subimg?file=..&track=..&n=N"""
 			from . import subs
@@ -640,6 +690,61 @@ def _threaded(request, work, cache):
 		request.write(json.dumps({"error": f.getErrorMessage()}).encode("utf-8"))
 		request.finish()
 	threads.deferToThread(work).addCallbacks(done, failed)
+	return NOT_DONE_YET
+
+
+def _radio_relay(request, uuid):
+	"""Copies a radio stream to the TV from a thread; the reactor thread writes it out."""
+	from . import radio
+	from twisted.internet import reactor
+	from twisted.web.server import NOT_DONE_YET
+	state = {"started": False, "gone": False}
+	box = {}
+
+	def start(ctype):
+		if state["gone"]:
+			return
+		state["started"] = True
+		request.setHeader(b"Content-Type", ctype.encode("ascii", "ignore"))
+		request.setHeader(b"Cache-Control", b"no-cache")
+
+	def write(data):
+		if not state["gone"]:
+			request.write(data)
+
+	def done(err):
+		if state["gone"]:
+			return
+		state["gone"] = True
+		if err:
+			log("radio %s: %s" % (uuid, err))
+			if not state["started"]:
+				request.setResponseCode(502)
+		request.finish()
+
+	def gone(_r):
+		state["gone"] = True
+		if box.get("relay"):
+			box["relay"].stop()
+	request.notifyFinish().addBoth(gone)
+
+	def run():
+		try:
+			s = radio.station(uuid)
+		except Exception:
+			s = None
+		if not s:
+			reactor.callFromThread(done, "unknown station")
+			return
+		r = radio.Relay(uuid, s["url"], lambda ct: reactor.callFromThread(start, ct),
+			lambda d: reactor.callFromThread(write, d), lambda e: reactor.callFromThread(done, e))
+		box["relay"] = r
+		if state["gone"]:
+			return
+		r.run()
+	t = threading.Thread(target=run)
+	t.daemon = True
+	t.start()
 	return NOT_DONE_YET
 
 

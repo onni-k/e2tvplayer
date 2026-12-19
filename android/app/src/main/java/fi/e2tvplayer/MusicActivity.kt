@@ -23,6 +23,9 @@ import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Metadata
+import androidx.media3.common.MimeTypes
+import androidx.media3.extractor.metadata.icy.IcyInfo
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -44,9 +47,13 @@ object Covers {
 
     fun url(path: String) = Box.url("/e2tvplayer/music/cover", mapOf("path" to path))
 
+    /** a radio station's logo, fetched and kept by the box */
+    fun logoUrl(uuid: String) = Box.url("/e2tvplayer/radio/logo", mapOf("uuid" to uuid))
+
     /** shows the cover of a folder or a file in v, or hides v when there is none */
-    fun load(path: String, v: ImageView, max: Int = 600, done: (Boolean) -> Unit = {}) {
-        val u = url(path)
+    fun load(path: String, v: ImageView, max: Int = 600, done: (Boolean) -> Unit = {}) = loadUrl(url(path), v, max, done)
+
+    fun loadUrl(u: String, v: ImageView, max: Int = 600, done: (Boolean) -> Unit = {}) {
         v.tag = u
         cache.get(u)?.let { v.setImageBitmap(it); v.visibility = View.VISIBLE; done(true); return }
         v.setImageDrawable(null)
@@ -84,13 +91,25 @@ object Covers {
 /**
  * Music on the box: the tracks of a folder one after another with the cover, tags, progress and
  * lyrics. Timed lyrics (LRC) follow the song, plain text scrolls along with the playing position.
+ * With "stations" the same screen plays internet radio: the logo, the station and the song titles
+ * the stream sends (ICY metadata, which ExoPlayer reads itself).
  */
 class MusicActivity : Activity() {
 
     companion object {
         /** the track played last: the list returns to its row */
         var lastPath: String? = null
+        /** the radio station played last (uuid) */
+        var lastStation: String? = null
     }
+
+    private var radio = false
+    private var stations: List<JSONObject> = emptyList()
+    private var stationIndex = 0
+    private var stationGen = 0
+    private var nowTitle = ""
+    private val titles = ArrayList<String>()
+    private lateinit var keysText: TextView
 
     private lateinit var player: ExoPlayer
     private val ui = Handler(Looper.getMainLooper())
@@ -122,33 +141,50 @@ class MusicActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        val arr = JSONArray(intent.getStringExtra("files") ?: "[]")
-        files = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
-        if (files.isEmpty()) { finish(); return }
+        radio = intent.hasExtra("stations")
+        val arr = JSONArray(intent.getStringExtra(if (radio) "stations" else "files") ?: "[]")
+        val items = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+        if (items.isEmpty()) { finish(); return }
+        if (radio) stations = items else files = items
         buildUi()
 
         player = ExoPlayer.Builder(this, DefaultRenderersFactory(this)
             .setEnableDecoderFallback(true)
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)).build()
-        player.setMediaItems(files.map { MediaItem.Builder().setUri(Box.url("/e2tvplayer/music/file", mapOf("path" to it.optString("path")))).setMediaId(it.optString("path")).build() },
-            intent.getIntExtra("index", 0).coerceIn(0, files.size - 1), 0)
+        if (!radio) {
+            player.setMediaItems(files.map { MediaItem.Builder().setUri(Box.url("/e2tvplayer/music/file", mapOf("path" to it.optString("path")))).setMediaId(it.optString("path")).build() },
+                intent.getIntExtra("index", 0).coerceIn(0, files.size - 1), 0)
+        }
         player.addListener(object : Player.Listener {
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = showTrack()
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) { if (!radio) showTrack() }
             override fun onPlaybackStateChanged(s: Int) {
-                if (s == Player.STATE_ENDED) finish()       // the folder has played
+                if (s == Player.STATE_ENDED) {
+                    if (radio) state.text = T("The station stopped sending.") else finish()   // the folder has played
+                    return
+                }
                 updateState()
             }
             override fun onIsPlayingChanged(isPlaying: Boolean) = updateState()
+            override fun onMetadata(metadata: Metadata) {
+                for (i in 0 until metadata.length()) {
+                    val e = metadata.get(i)
+                    if (e is IcyInfo && radio) e.title?.let { showNow(it.trim()) }
+                }
+            }
             override fun onPlayerError(e: PlaybackException) {
-                android.util.Log.e("E2TVPlayer", "music error", e)
+                android.util.Log.e("E2TVPlayer", (if (radio) "radio" else "music") + " error", e)
                 state.text = T("Playback error") + ": " + e.errorCodeName
                 // the next track may play: a format the device cannot decode should not stop the folder
-                if (player.hasNextMediaItem()) ui.postDelayed({ player.seekToNextMediaItem(); player.prepare(); player.play() }, 2000)
+                if (!radio && player.hasNextMediaItem()) ui.postDelayed({ player.seekToNextMediaItem(); player.prepare(); player.play() }, 2000)
             }
         })
-        player.prepare()
-        player.play()
-        showTrack()
+        if (radio) {
+            playStation(intent.getIntExtra("index", 0))
+        } else {
+            player.prepare()
+            player.play()
+            showTrack()
+        }
         ui.post(ticker)
     }
 
@@ -182,10 +218,11 @@ class MusicActivity : Activity() {
         root.addView(time, FrameLayout.LayoutParams(dp(130), -2).apply { gravity = Gravity.RIGHT; rightMargin = dp(40); topMargin = dp(390) })
         state = text(16f, 0xFFFFD479.toInt())
         root.addView(state, FrameLayout.LayoutParams(-1, -2).apply { leftMargin = dp(40); topMargin = dp(420) })
-        val keys = text(13f, 0xFF7D8A99.toInt()).apply {
-            this.text = T("▲▼ previous/next track   ·   ◀▶ 10 s   ·   OK pause   ·   INFO lyrics   ·   BACK stop")
+        keysText = text(13f, 0xFF7D8A99.toInt()).apply {
+            this.text = if (radio) T("▲▼ previous/next station   ·   OK pause   ·   green favourite   ·   INFO titles   ·   BACK stop")
+            else T("▲▼ previous/next track   ·   ◀▶ 10 s   ·   OK pause   ·   INFO lyrics   ·   BACK stop")
         }
-        root.addView(keys, FrameLayout.LayoutParams(-1, -2).apply { leftMargin = dp(40); rightMargin = dp(40); topMargin = dp(480) })
+        root.addView(keysText, FrameLayout.LayoutParams(-1, -2).apply { leftMargin = dp(40); rightMargin = dp(40); topMargin = dp(480) })
         setContentView(root)
     }
 
@@ -223,6 +260,93 @@ class MusicActivity : Activity() {
         updateState()
     }
 
+    // ---------------------------------------------------------------- radio
+
+    private fun playStation(i: Int) {
+        val n = stations.size
+        stationIndex = ((i % n) + n) % n
+        val s = stations[stationIndex]
+        val uuid = s.optString("uuid")
+        val gen = ++stationGen
+        lastStation = uuid
+        title.text = s.optString("name")
+        artist.text = ""
+        stationInfo()
+        note.text = "◉"
+        note.visibility = View.VISIBLE
+        if (s.optBoolean("logo")) Covers.loadUrl(Covers.logoUrl(uuid), cover) { found -> note.visibility = if (found) View.GONE else View.VISIBLE }
+        else { cover.tag = null; cover.setImageDrawable(null) }
+        nowTitle = ""
+        titles.clear()
+        renderTitles()
+        player.stop()
+        state.text = T("Buffering…")
+        // the box records the play (recently played) and gives the stream address
+        Box.get("/e2tvplayer/radio/play", mapOf("uuid" to uuid), ok = { r ->
+            if (gen != stationGen || isFinishing) return@get
+            if (r.has("error")) { state.text = r.optString("error"); return@get }
+            val st = r.optJSONObject("station") ?: s
+            val b = MediaItem.Builder().setUri(r.optString("url").ifEmpty { st.optString("url") }).setMediaId(uuid)
+            if (st.optBoolean("hls")) b.setMimeType(MimeTypes.APPLICATION_M3U8)
+            player.setMediaItem(b.build())
+            player.prepare()
+            player.play()
+        }, fail = { err -> if (gen == stationGen) state.text = err })
+    }
+
+    private fun stationInfo() {
+        val s = stations.getOrNull(stationIndex) ?: return
+        val codec = s.optString("codec") + (if (s.optInt("bitrate") > 0) " " + s.optInt("bitrate") + " kbit/s" else "")
+        album.text = (if (s.optBoolean("fav") || favs.contains(s.optString("uuid"))) "★ " else "") +
+            listOf(s.optString("country"), codec.trim(), "${stationIndex + 1} / ${stations.size}").filter { it.isNotEmpty() }.joinToString(" · ")
+    }
+
+    /** favourites changed on this screen (green), on top of the "fav" flag of the list */
+    private val favs = HashSet<String>()
+
+    private fun toggleFav() {
+        val s = stations.getOrNull(stationIndex) ?: return
+        val uuid = s.optString("uuid")
+        val on = !(s.optBoolean("fav") || favs.contains(uuid))
+        Box.get("/e2tvplayer/radio/fav", mapOf("uuid" to uuid, "on" to if (on) "1" else "0"), ok = { r ->
+            if (r.has("error")) { state.text = r.optString("error"); return@get }
+            s.put("fav", on)
+            if (on) favs.add(uuid) else favs.remove(uuid)
+            stationInfo()
+            android.widget.Toast.makeText(this, (if (on) T("Added to favourites: ") else T("Removed from favourites: ")) + s.optString("name"),
+                android.widget.Toast.LENGTH_SHORT).show()
+        }, fail = { err -> state.text = err })
+    }
+
+    private fun showNow(t: String) {
+        if (t == nowTitle) return
+        nowTitle = t
+        artist.text = t
+        if (t.isNotEmpty()) {
+            val c = java.util.Calendar.getInstance()
+            titles.add(0, String.format("%d:%02d  %s", c.get(java.util.Calendar.HOUR_OF_DAY), c.get(java.util.Calendar.MINUTE), t))
+            while (titles.size > 8) titles.removeAt(titles.size - 1)
+        }
+        renderTitles()
+    }
+
+    private fun renderTitles() {
+        lyrLines.removeAllViews()
+        lyrBox.scrollTo(0, 0)
+        lyrBox.visibility = if (lyricsHidden) View.GONE else View.VISIBLE
+        if (titles.isEmpty()) lyrLines.addView(text(15f, 0xFF4D5A69.toInt()).apply { this.text = T("Waiting for the song title…") })
+        for ((i, t) in titles.withIndex()) {
+            lyrLines.addView(text(if (i == 0) 19f else 16f, if (i == 0) Color.WHITE else 0xFF6D7A89.toInt()).apply { this.text = t; setPadding(0, dp(3), 0, dp(3)) })
+        }
+        val tags = stations.getOrNull(stationIndex)?.optJSONArray("tags")
+        if (tags != null && tags.length() > 0) {
+            lyrLines.addView(text(14f, 0xFF4D5A69.toInt()).apply {
+                this.text = (0 until tags.length()).joinToString(", ") { tags.optString(it) }
+                setPadding(0, dp(14), 0, 0)
+            })
+        }
+    }
+
     private fun renderLyrics(textBody: String?) {
         lyrLines.removeAllViews()
         lyrBox.scrollTo(0, 0)
@@ -242,6 +366,11 @@ class MusicActivity : Activity() {
     private fun tick() {
         if (!::player.isInitialized) return
         val pos = player.currentPosition / 1000.0
+        if (radio) {
+            bar.visibility = View.GONE
+            time.text = Fmt.time(pos.toLong())
+            return
+        }
         val dur = player.duration.takeIf { it > 0 }?.div(1000.0) ?: current()?.optDouble("duration") ?: 0.0
         bar.progress = if (dur > 0) (1000 * pos / dur).toInt().coerceIn(0, 1000) else 0
         time.text = Fmt.time(pos.toLong()) + (if (dur > 0) " / " + Fmt.time(dur.toLong()) else "")
@@ -267,6 +396,7 @@ class MusicActivity : Activity() {
 
     private fun updateState() {
         if (!::player.isInitialized) return
+        if (radio && player.playbackState == Player.STATE_IDLE) return   // keeps an error or "Buffering" of the next station
         state.text = when {
             player.playbackState == Player.STATE_BUFFERING -> T("Buffering…")
             !player.playWhenReady -> T("❚❚ Paused")
@@ -275,6 +405,7 @@ class MusicActivity : Activity() {
     }
 
     private fun step(d: Int) {
+        if (radio) { playStation(stationIndex + d); return }
         val n = files.size
         player.seekTo(((player.currentMediaItemIndex + d) % n + n) % n, 0)
         player.play()
@@ -297,8 +428,9 @@ class MusicActivity : Activity() {
                 }
                 return true
             }
-            KeyEvent.KEYCODE_DPAD_LEFT -> { player.seekTo(maxOf(0, player.currentPosition - 10000)); return true }
-            KeyEvent.KEYCODE_DPAD_RIGHT -> { player.seekTo(player.currentPosition + 10000); return true }
+            KeyEvent.KEYCODE_DPAD_LEFT -> { if (!radio) player.seekTo(maxOf(0, player.currentPosition - 10000)); return true }
+            KeyEvent.KEYCODE_DPAD_RIGHT -> { if (!radio) player.seekTo(player.currentPosition + 10000); return true }
+            KeyEvent.KEYCODE_PROG_GREEN -> { if (radio && e.repeatCount == 0) toggleFav(); return true }
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_MEDIA_PREVIOUS, KeyEvent.KEYCODE_MEDIA_REWIND -> {
                 if (e.repeatCount == 0) step(-1)
                 return true
@@ -312,7 +444,7 @@ class MusicActivity : Activity() {
                     lyricsHidden = !lyricsHidden
                     lyrBox.visibility = if (lyricsHidden) View.GONE else View.VISIBLE
                     line = -1
-                    tick()
+                    if (!radio) tick()
                 }
                 return true
             }

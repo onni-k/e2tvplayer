@@ -157,6 +157,16 @@ var Api = {
 	/* music on the box: folders and audio files (no path: the drives), cover pictures, lyrics */
 	music: function (path, ok, fail) { Api.get('/e2tvplayer/music', { path: path || '' }, ok, fail, 30000); },
 	musicLyrics: function (path, ok, fail) { Api.get('/e2tvplayer/music/lyrics', { path: path }, ok, fail, 15000); },
+	/* internet radio (RadioBrowser through the box): lists, favourites, plays, song titles, logos */
+	radioHome: function (ok, fail) { Api.get('/e2tvplayer/radio', { lang: I18n.cur() }, ok, fail, 20000); },
+	radioStations: function (by, value, remember, name, ok, fail) {
+		Api.get('/e2tvplayer/radio', { by: by, value: value, remember: remember ? '1' : '0', name: name || '' }, ok, fail, 20000);
+	},
+	radioItems: function (list, ok, fail) { Api.get('/e2tvplayer/radio', { list: list }, ok, fail, 20000); },
+	radioFav: function (uuid, on, ok, fail) { Api.get('/e2tvplayer/radio/fav', { uuid: uuid, on: on ? '1' : '0' }, ok, fail, 15000); },
+	radioPlay: function (uuid, ok, fail) { Api.get('/e2tvplayer/radio/play', { uuid: uuid }, ok, fail, 15000); },
+	radioNow: function (uuid, ok, fail) { Api.get('/e2tvplayer/radio/now', { uuid: uuid }, ok, fail, 8000); },
+	radioLogoUrl: function (uuid) { return Api.base() + '/e2tvplayer/radio/logo?uuid=' + encodeURIComponent(uuid); },
 	musicFileUrl: function (path) { return Api.base() + '/e2tvplayer/music/file?path=' + encodeURIComponent(path); },
 	coverUrl: function (path) { return Api.base() + '/e2tvplayer/music/cover?path=' + encodeURIComponent(path); },
 

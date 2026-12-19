@@ -102,6 +102,10 @@ msgid "Relay failed – playing directly (no subtitles)"
 msgstr "Vidarebefordran misslyckades – spelar direkt (ingen textning)"
 
 #: web/player.js
+msgid "The station may be off the air, or the TV cannot play its stream."
+msgstr "Stationen kanske inte sänder nu, eller så kan TV:n inte spela dess ström."
+
+#: web/player.js
 msgid "The TV may not support this audio format, or the connection was lost."
 msgstr "TV:n kanske inte stöder det här ljudformatet, eller så bröts anslutningen."
 
@@ -358,8 +362,28 @@ msgid "Saving the picture failed"
 msgstr "Det gick inte att spara bilden"
 
 #: web/player.js
+msgid "The station could not be opened."
+msgstr "Stationen kunde inte öppnas."
+
+#: web/player.js
+msgid "▲▼ previous/next station &nbsp; OK pause &nbsp; green favourite &nbsp; INFO titles &nbsp; RETURN stop"
+msgstr "▲▼ föregående/nästa station &nbsp; OK paus &nbsp; grön favorit &nbsp; INFO låtar &nbsp; RETURN stopp"
+
+#: web/player.js android/MusicActivity.kt
+msgid "Waiting for the song title…"
+msgstr "Väntar på låtens titel…"
+
+#: web/player.js
+msgid "The song titles of this station are not shown."
+msgstr "Den här stationens låttitlar visas inte."
+
+#: web/player.js
 msgid "▲▼ previous/next track &nbsp; ◀▶ 10 s &nbsp; OK pause &nbsp; INFO lyrics &nbsp; RETURN stop"
 msgstr "▲▼ föregående/nästa spår &nbsp; ◀▶ 10 s &nbsp; OK paus &nbsp; INFO sångtext &nbsp; RETURN stopp"
+
+#: web/player.js android/MusicActivity.kt
+msgid "The station stopped sending."
+msgstr "Stationen slutade sända."
 
 #: web/player.js android/MusicActivity.kt
 msgid "No lyrics"
@@ -444,6 +468,10 @@ msgstr "Kanaler"
 #: web/util.js web/views.js android/Box.kt android/MainActivity.kt android/Prefs.kt
 msgid "Music"
 msgstr "Musik"
+
+#: web/util.js web/views.js android/MainActivity.kt android/Prefs.kt
+msgid "Radio"
+msgstr "Radio"
 
 #: web/util.js android/PlayerActivity.kt android/Prefs.kt
 msgid " (hard of hearing)"
@@ -854,8 +882,8 @@ msgid "This programme cannot be recorded (no event id)."
 msgstr "Programmet kan inte spelas in (händelse-id saknas)."
 
 #: web/views.js
-msgid "<span class=\"k k-yellow\"></span>Recordings"
-msgstr "<span class=\"k k-yellow\"></span>Inspelningar"
+msgid "<span class=\"k k-yellow\"></span>Radio"
+msgstr "<span class=\"k k-yellow\"></span>Radio"
 
 #: web/views.js
 msgid "Loading music…"
@@ -876,6 +904,74 @@ msgstr "Ingen musik i den här mappen"
 #: web/views.js android/MainActivity.kt
 msgid "No drives found under /media"
 msgstr "Inga enheter hittades under /media"
+
+#: web/views.js
+msgid "<span class=\"k k-green\"></span>Favourite"
+msgstr "<span class=\"k k-green\"></span>Favorit"
+
+#: web/views.js
+msgid "<span class=\"k k-yellow\"></span>Recordings"
+msgstr "<span class=\"k k-yellow\"></span>Inspelningar"
+
+#: web/views.js
+msgid "Loading radio stations…"
+msgstr "Laddar radiostationer…"
+
+#: web/views.js android/MainActivity.kt
+msgid "Favourites"
+msgstr "Favoriter"
+
+#: web/views.js android/MainActivity.kt
+msgid " stations"
+msgstr " stationer"
+
+#: web/views.js android/MainActivity.kt
+msgid "Recently played"
+msgstr "Senast spelade"
+
+#: web/views.js android/MainActivity.kt
+msgid "Stations in this language"
+msgstr "Stationer på det här språket"
+
+#: web/views.js android/MainActivity.kt
+msgid "Stations of this country"
+msgstr "Stationer i det här landet"
+
+#: web/views.js android/MainActivity.kt
+msgid "Countries"
+msgstr "Länder"
+
+#: web/views.js android/MainActivity.kt
+msgid "Choose the stations by country"
+msgstr "Välj stationerna efter land"
+
+#: web/views.js android/MainActivity.kt
+msgid "Languages"
+msgstr "Språk"
+
+#: web/views.js android/MainActivity.kt
+msgid "Choose the stations by language"
+msgstr "Välj stationerna efter språk"
+
+#: web/views.js android/MainActivity.kt
+msgid "No favourites yet: green adds the station chosen"
+msgstr "Inga favoriter ännu: grön lägger till den valda stationen"
+
+#: web/views.js android/MainActivity.kt
+msgid "No stations played yet"
+msgstr "Inga stationer spelade ännu"
+
+#: web/views.js android/MainActivity.kt
+msgid "No stations"
+msgstr "Inga stationer"
+
+#: web/views.js android/MainActivity.kt android/MusicActivity.kt
+msgid "Added to favourites: "
+msgstr "Tillagd i favoriter: "
+
+#: web/views.js android/MainActivity.kt android/MusicActivity.kt
+msgid "Removed from favourites: "
+msgstr "Borttagen från favoriter: "
 
 #: android/Box.kt
 msgid "OpenWebif requires a login – turn it off in the box settings"
@@ -928,6 +1024,10 @@ msgstr "OK titta / info   ·   röd: timer   ·   ◀▶ program   ·   ▲▼ k
 #: android/MainActivity.kt
 msgid "OK play   ·   ▲ up to tabs   ·   BACK parent folder"
 msgstr "OK spela   ·   ▲ till flikarna   ·   BACK överordnad mapp"
+
+#: android/MainActivity.kt
+msgid "OK play   ·   green or long OK: favourite   ·   ▲ up to tabs   ·   BACK back"
+msgstr "OK spela   ·   grön eller långt OK: favorit   ·   ▲ till flikarna   ·   BACK tillbaka"
 
 #: android/MainActivity.kt
 msgid "OK watch   ·   ▲ up to tabs   ·   BACK back"
@@ -992,6 +1092,10 @@ msgstr "Ingen box med E2TVPlayer-tillägget hittades i nätverket. Ange adressen
 #: android/MainActivity.kt
 msgid "Enter address"
 msgstr "Ange adress"
+
+#: android/MusicActivity.kt
+msgid "▲▼ previous/next station   ·   OK pause   ·   green favourite   ·   INFO titles   ·   BACK stop"
+msgstr "▲▼ föregående/nästa station   ·   OK paus   ·   grön favorit   ·   INFO låtar   ·   BACK stopp"
 
 #: android/MusicActivity.kt
 msgid "▲▼ previous/next track   ·   ◀▶ 10 s   ·   OK pause   ·   INFO lyrics   ·   BACK stop"

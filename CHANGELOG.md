@@ -2,6 +2,13 @@
 
 User-visible changes, newest first. `NEW:` feature, `UPD:` change, `FIX:` bug in a released version.
 
+## 1.3.0
+* NEW: Internet radio from RadioBrowser: favourites, recently played, the stations of a country or
+  language; the playing screen shows the station logo and the song titles. Samsung: yellow after Music;
+  Google TV: Radio tab. Favourites and recent are kept on the box for all TVs
+* NEW: The box relays radio streams for Samsung TVs (old TVs cannot open today's HTTPS) and reads
+  the song titles; Google TV plays HLS stations too
+
 ## 1.2.0
 * NEW: Music: browse the drives and folders under /media and play the music there, a folder at a time,
   with the cover picture, tags and lyrics (LRC timed lyrics follow the song). Samsung: yellow key after

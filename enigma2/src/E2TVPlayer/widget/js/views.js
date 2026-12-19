@@ -602,14 +602,14 @@ Views.settings = {
 			U.busy(false);
 			Store.set('host', host === Api.defaultHost() ? '' : host);
 			U.toast(T('Connection works: ') + host);
-			Views.movies.reset(); Views.music.reset();
+			Views.movies.reset(); Views.music.reset(); Views.radio.reset();
 			Views.channels.bouquets = null; Views.channels.services = null; Views.channels.mode = 'bouquets';
 			App.refreshStatus();
 			App.go('movies');
 		}, function (err) {
 			U.busy(false);
 			Dialog.open(T('No connection'), err + T('. Save anyway?'), [
-				{ label: T('Save'), fn: function () { Store.set('host', host); Views.movies.reset(); Views.music.reset(); App.go('movies'); } },
+				{ label: T('Save'), fn: function () { Store.set('host', host); Views.movies.reset(); Views.music.reset(); Views.radio.reset(); App.go('movies'); } },
 				{ label: T('Fix'), fn: function () { Api.host = old; } }
 			], 1, function () { Api.host = old; });
 		});
@@ -1012,7 +1012,7 @@ Views.music = {
 		U.show('browser', true);
 		U.show('settings', false);
 		footer(T('<span class="k k-ok">OK</span>Play') +
-			T('<span class="k k-yellow"></span>Recordings') +
+			T('<span class="k k-yellow"></span>Radio') +
 			T('<span class="k k-blue"></span>Settings') +
 			T('<span class="k k-ret">RETURN</span>Up'));
 		if (V.data) { V.render(Browser.list.index); }
@@ -1120,10 +1120,198 @@ Views.music = {
 				else if (it.type === 'dir') { V.open(it.path); }
 				else if (it.type === 'file') { Music.start(V.data.files, it.n); }
 				return true;
-			case tvKey.KEY_YELLOW: App.go('movies'); return true;
+			case tvKey.KEY_YELLOW: App.go('radio'); return true;
 			case tvKey.KEY_BLUE: App.go('settings'); return true;
 			case tvKey.KEY_RETURN:
 				if (V.data && V.data.path) { V.up(); return true; }
+				App.go('movies');
+				return true;
+		}
+		return false;
+	}
+};
+
+/* ------------------------------------------------------------------ */
+/* Internet radio: RadioBrowser stations through the box (favourites and recent are kept there) */
+Views.radio = {
+	stack: [],      /* levels: { kind: home|favs|recent|stations|countries|languages, items, title, index } */
+	home: null,
+	error: null,
+
+	enter: function () {
+		var V = Views.radio;
+		U.show('browser', true);
+		U.show('settings', false);
+		footer(T('<span class="k k-ok">OK</span>Play') +
+			T('<span class="k k-green"></span>Favourite') +
+			T('<span class="k k-yellow"></span>Recordings') +
+			T('<span class="k k-blue"></span>Settings') +
+			T('<span class="k k-ret">RETURN</span>Back'));
+		if (V.stack.length) { V.render(Browser.list.index); } else { V.loadHome(); }
+	},
+
+	reset: function () { Views.radio.stack = []; Views.radio.home = null; },
+
+	level: function () { var S = Views.radio.stack; return S[S.length - 1] || null; },
+
+	loadHome: function (index) {
+		var V = Views.radio;
+		U.busy(true, T('Loading radio stations…'));
+		Api.radioHome(function (h) {
+			U.busy(false);
+			if (h && h.error) { V.failed(h.error); return; }
+			V.home = h;
+			V.error = null;
+			V.stack = [{ kind: 'home', title: '' }];
+			V.render(index || 0);
+		}, V.failed);
+	},
+
+	failed: function (err) {
+		U.busy(false);
+		Views.radio.error = err;
+		crumb(T('Radio'));
+		Browser.setItems([], 0, err + T(' — OK: retry, blue: settings'));
+	},
+
+	push: function (level) {
+		var V = Views.radio, cur = V.level();
+		if (cur) { cur.index = Browser.list.index; }
+		V.stack.push(level);
+		V.render(0);
+	},
+
+	back: function () {
+		var V = Views.radio;
+		if (V.stack.length <= 1) { return false; }
+		V.stack.pop();
+		if (V.level().kind === 'home') { V.loadHome(V.level().index); return true; }   /* the favourites may have changed */
+		V.render(V.level().index || 0);
+		return true;
+	},
+
+	stationItem: function (s) {
+		var sub = [s.country, s.codec + (s.bitrate ? ' ' + s.bitrate + ' kbit/s' : '')].concat(s.tags || []);
+		var meta = [];
+		if (s.country) { meta.push(U.esc(s.country) + (s.language ? ' · ' + U.esc(s.language) : '')); }
+		if (s.tags && s.tags.length) { meta.push(U.esc(s.tags.join(', '))); }
+		meta.push(U.esc((s.codec || '') + (s.bitrate ? ' ' + s.bitrate + ' kbit/s' : '') + (s.hls ? ' · HLS' : '')));
+		if (s.homepage) { meta.push(U.esc(s.homepage.replace(/^https?:\/\//, '').replace(/\/$/, ''))); }
+		return {
+			type: 'station', icon: '◉', station: s, title: s.name, path: s.uuid,
+			sub: sub.join(' · ').replace(/^ · | · $/g, '').replace(/ ·  · /g, ' · '),
+			right: Views.radio.isFav(s.uuid) ? '★' : '', meta: meta.join('<br/>'),
+			descHtml: s.logo ? '<img class="m-thumb" src="' + U.esc(Api.radioLogoUrl(s.uuid)) + '" alt="" onerror="this.style.display=\'none\'" />' : ''
+		};
+	},
+
+	isFav: function (uuid) {
+		var f = (Views.radio.home && Views.radio.home.favs) || [], i;
+		for (i = 0; i < f.length; i++) { if (f[i].uuid === uuid) { return true; } }
+		return false;
+	},
+
+	items: function () {
+		var V = Views.radio, L = V.level(), h = V.home || { favs: [], recent: [], region: {} }, out = [], i;
+		if (!L) { return out; }
+		if (L.kind === 'home') {
+			out.push({ type: 'favs', icon: '★', cls: 'dir', title: T('Favourites'), sub: h.favs.length + T(' stations') });
+			out.push({ type: 'recent', icon: '↺', cls: 'dir', title: T('Recently played'), sub: h.recent.length + T(' stations') });
+			if (h.region && h.region.code) {
+				out.push({ type: 'region', icon: '▸', cls: 'dir', title: h.region.name || h.region.code,
+					sub: h.region.kind === 'language' ? T('Stations in this language') : T('Stations of this country') });
+			}
+			out.push({ type: 'countries', icon: '▸', cls: 'dir', title: T('Countries'), sub: T('Choose the stations by country') });
+			out.push({ type: 'languages', icon: '▸', cls: 'dir', title: T('Languages'), sub: T('Choose the stations by language') });
+			return out;
+		}
+		if (L.kind === 'countries' || L.kind === 'languages') {
+			for (i = 0; i < L.items.length; i++) {
+				out.push({ type: L.kind === 'countries' ? 'country' : 'language', icon: '▸', cls: 'dir', title: L.items[i].name,
+					code: L.items[i].code, right: String(L.items[i].count) });
+			}
+			return out;
+		}
+		for (i = 0; i < L.items.length; i++) { out.push(V.stationItem(L.items[i])); }
+		return out;
+	},
+
+	render: function (index) {
+		var V = Views.radio, L = V.level();
+		if (!L) { return; }
+		var titles = { home: '', favs: T('Favourites'), recent: T('Recently played'), countries: T('Countries'), languages: T('Languages') };
+		var t = titles[L.kind] !== undefined ? titles[L.kind] : L.title;
+		crumb(T('Radio') + (t ? ' › ' + t : '') + (L.items && L.kind !== 'home' ? '  (' + L.items.length + ')' : ''));
+		Browser.setItems(V.items(), index || 0, L.kind === 'favs' ? T('No favourites yet: green adds the station chosen') :
+			L.kind === 'recent' ? T('No stations played yet') : T('No stations'));
+	},
+
+	openStations: function (by, code, name, remember) {
+		var V = Views.radio;
+		U.busy(true, T('Loading radio stations…'));
+		Api.radioStations(by, code, remember, name, function (r) {
+			U.busy(false);
+			if (r && r.error) { U.toast(r.error, 4000); return; }
+			if (remember && V.home) { V.home.region = { kind: by, code: code, name: name }; }
+			V.push({ kind: 'stations', title: name, items: r.stations || [] });
+		}, function (err) { U.busy(false); U.toast(err, 4000); });
+	},
+
+	openItems: function (kind) {
+		var V = Views.radio;
+		U.busy(true, T('Loading radio stations…'));
+		Api.radioItems(kind, function (r) {
+			U.busy(false);
+			if (r && r.error) { U.toast(r.error, 4000); return; }
+			V.push({ kind: kind, items: r.items || [] });
+		}, function (err) { U.busy(false); U.toast(err, 4000); });
+	},
+
+	/* green: the station chosen in or out of the favourites (also while it plays) */
+	toggleFav: function (s, done) {
+		var V = Views.radio, on = !V.isFav(s.uuid);
+		Api.radioFav(s.uuid, on, function (r) {
+			if (r && r.error) { U.toast(r.error, 4000); return; }
+			var f = V.home ? V.home.favs : [], i;
+			for (i = f.length - 1; i >= 0; i--) { if (f[i].uuid === s.uuid) { f.splice(i, 1); } }
+			if (on) { f.push(s); }
+			U.toast(on ? T('Added to favourites: ') + s.name : T('Removed from favourites: ') + s.name, 2500);
+			if (done) { done(on); }
+		}, function (err) { U.toast(err, 4000); });
+	},
+
+	onKey: function (k) {
+		var V = Views.radio, it = Browser.list.current(), L = V.level();
+		if (Browser.navKey(k)) { return true; }
+		switch (k) {
+			case tvKey.KEY_ENTER:
+			case tvKey.KEY_PLAY:
+				if (V.error || !L) { V.loadHome(); return true; }
+				if (!it) { return true; }
+				if (it.type === 'favs') { V.push({ kind: 'favs', items: V.home.favs.slice(0) }); }
+				else if (it.type === 'recent') { V.push({ kind: 'recent', items: V.home.recent.slice(0) }); }
+				else if (it.type === 'region') { V.openStations(V.home.region.kind, V.home.region.code, V.home.region.name, false); }
+				else if (it.type === 'countries' || it.type === 'languages') { V.openItems(it.type); }
+				else if (it.type === 'country' || it.type === 'language') { V.openStations(it.type, it.code, it.title, true); }
+				else if (it.type === 'station') {
+					var list = [], i, items = Browser.list.items;
+					for (i = 0; i < items.length; i++) { if (items[i].type === 'station') { list.push(items[i].station); } }
+					Music.startRadio(list, Browser.list.index);
+				}
+				return true;
+			case tvKey.KEY_GREEN:
+				if (it && it.type === 'station') {
+					var row = Browser.list.index;
+					V.toggleFav(it.station, function () {
+						if (L.kind === 'favs') { L.items = V.home.favs.slice(0); }
+						V.render(Math.min(row, Math.max(0, V.items().length - 1)));
+					});
+				}
+				return true;
+			case tvKey.KEY_YELLOW: App.go('movies'); return true;
+			case tvKey.KEY_BLUE: App.go('settings'); return true;
+			case tvKey.KEY_RETURN:
+				if (V.back()) { return true; }
 				App.go('movies');
 				return true;
 		}

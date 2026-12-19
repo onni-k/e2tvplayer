@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 E2TVPlayer contributors
 # A simulated Enigma2 box for the CI test: the OpenWebif API (port 80), a recording with
-# Range support (/file), music from tests/media and a live stream (port 8001). Standard library only.
+# Range support (/file), music from tests/media, a live stream (port 8001) and internet radio
+# (RadioBrowser answers built in, stations on port 8002). Standard library only.
 import json
 import os
 import sys
@@ -17,6 +18,33 @@ TS = os.path.join(HERE, "test.ts")
 sys.path.insert(0, os.path.join(HERE, "..", "enigma2", "src"))
 from E2TVPlayer import music  # noqa: E402
 music.ROOT = os.path.join(HERE, "media")
+
+# radio: the box's own radio.py; RadioBrowser answers from FAKE_STATIONS, the stations stream from
+# port 8002 (an ICY stream with song titles and a plain one), as the emulator sees them (10.0.2.2)
+from E2TVPlayer import radio  # noqa: E402
+RADIO_HOST = os.environ.get("FAKE_RADIO_HOST", "10.0.2.2")
+ALBUM = os.path.join(HERE, "media", "hdd", "music", "Test Artist", "Test Album")
+FAKE_STATIONS = [
+    {"stationuuid": "r-test", "name": "Test Radio FM", "url_resolved": "http://%s:8002/icy" % RADIO_HOST, "favicon": "LOGO",
+     "country": "Finland", "countrycode": "FI", "language": "finnish", "tags": "pop,rock", "codec": "MP3", "bitrate": 32, "hls": 0},
+    {"stationuuid": "r-plain", "name": "Plain Radio", "url_resolved": "http://%s:8002/plain" % RADIO_HOST, "favicon": "",
+     "country": "Finland", "countrycode": "FI", "language": "finnish", "tags": "talk", "codec": "MP3", "bitrate": 32, "hls": 0},
+]
+
+
+def fake_radio_browser(url):
+    if "/json/countries" in url:
+        return [{"name": "Finland", "iso_3166_1": "FI", "stationcount": 2}, {"name": "Sweden", "iso_3166_1": "SE", "stationcount": 1}]
+    if "/json/languages" in url:
+        return [{"name": "finnish", "stationcount": 20}]
+    if "/json/url/" in url:
+        return {"ok": True}
+    return [dict(st, favicon=st["favicon"].replace("LOGO", "http://127.0.0.1:%d/radio-logo.jpg" % PORT[0])) for st in FAKE_STATIONS]
+
+
+radio.fetch_json = fake_radio_browser
+radio._servers[:] = ["https://fake.api.radio-browser.info"]
+PORT = [80]
 REC = "/media/hdd/movie/20261103 2000 - Test Channel HD - Test recording.ts"
 SREF1 = "1:0:19:1:4:2D:FFFF0000:0:0:0:"
 SREF2 = "1:0:19:2:4:2D:FFFF0000:0:0:0:"
@@ -69,6 +97,44 @@ class Api(BaseHTTPRequestHandler):
         LOG.append("%s %s" % (self.address_string(), fmt % args))
         sys.stderr.write("[box] %s\n" % (fmt % args))
 
+    def send_image(self, mime, data):
+        self.send_response(200)
+        self.send_header("Content-Type", mime)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def radio(self, what, q):
+        """The same answers as web.py's render_radio (without the relay)."""
+        uuid = q.get("uuid", "")
+        try:
+            if what == "logo":
+                c = radio.logo(uuid)
+                if c:
+                    return self.send_image(c[0], c[1])
+                self.send_response(404)
+                self.end_headers()
+                return
+            if what == "fav":
+                return self.send_json({"uuid": uuid, "fav": radio.set_fav(uuid, q.get("on", "1") == "1")})
+            if what == "play":
+                st = radio.played(uuid)
+                return self.send_json({"station": st, "fav": radio.is_fav(uuid), "url": st["url"],
+                                       "relay": "/e2tvplayer/radio/stream?uuid=%s&f=.mp3" % uuid})
+            if what == "now":
+                return self.send_json(radio.now(uuid))
+            if q.get("list") == "countries":
+                return self.send_json({"items": radio.countries()})
+            if q.get("list") == "languages":
+                return self.send_json({"items": radio.languages()})
+            if q.get("by"):
+                if q.get("remember") == "1":
+                    radio.set_region(q["by"], q.get("value", ""), q.get("name", ""))
+                return self.send_json({"stations": radio.mark(radio.stations(q["by"], q.get("value", "")))})
+            return self.send_json(radio.home(q.get("lang", "fi")))
+        except (IOError, KeyError, ValueError) as e:
+            return self.send_json({"error": str(e)})
+
     def send_json(self, obj):
         data = json.dumps(obj).encode()
         self.send_response(200)
@@ -86,6 +152,10 @@ class Api(BaseHTTPRequestHandler):
             f = music.safe_path(q.get("path", ""))
             if f and music.is_audio(f):
                 return self.send_file(f)
+        if u.path == "/radio-logo.jpg":
+            return self.send_image("image/jpeg", open(os.path.join(ALBUM, "cover.jpg"), "rb").read())
+        if u.path.startswith("/e2tvplayer/radio"):
+            return self.radio(u.path[len("/e2tvplayer/radio"):].strip("/"), q)
         if u.path == "/e2tvplayer/music":
             return self.send_json(music.listing(q.get("path", "")))
         if u.path == "/e2tvplayer/music/lyrics":
@@ -169,6 +239,62 @@ class Api(BaseHTTPRequestHandler):
                 pass
 
 
+def mp3_audio(path):
+    """The audio frames of an MP3, without its ID3v2 tag (a stream that loops a file repeats only audio)."""
+    b = open(path, "rb").read()
+    if b[:3] == b"ID3":
+        n = (b[6] << 21) | (b[7] << 14) | (b[8] << 7) | b[9]
+        b = b[10 + n:]
+    return b
+
+
+class RadioStream(BaseHTTPRequestHandler):
+    """Internet radio: /icy sends song titles (ICY metadata) when asked, /plain does not. Real time."""
+    protocol_version = "HTTP/1.0"
+    METAINT = 8192
+
+    def log_message(self, fmt, *args):
+        sys.stderr.write("[8002] %s\n" % (fmt % args))
+
+    def do_GET(self):
+        icy = self.path.startswith("/icy") and self.headers.get("Icy-MetaData") == "1"
+        songs = [("Test Artist - First song", mp3_audio(os.path.join(ALBUM, "01 First song.mp3"))),
+                 ("Test Artist - Second song", mp3_audio(os.path.join(ALBUM, "02 Second song.mp3")))]
+        if not self.path.startswith("/icy"):
+            songs = songs[1:]
+        self.send_response(200)
+        self.send_header("Content-Type", "audio/mpeg")
+        self.send_header("icy-name", "Test Radio FM")
+        if icy:
+            self.send_header("icy-metaint", str(self.METAINT))
+        self.end_headers()
+        rate = 32000 / 8.0
+        left = self.METAINT
+        try:
+            while True:
+                for title, data in songs:
+                    pending_title = title
+                    for i in range(0, len(data), 2048):
+                        chunk = data[i:i + 2048]
+                        while chunk:
+                            if not icy:
+                                self.wfile.write(chunk)
+                                chunk = b""
+                                break
+                            part, chunk = chunk[:left], chunk[left:]
+                            self.wfile.write(part)
+                            left -= len(part)
+                            if left == 0:
+                                m = ("StreamTitle='%s';" % pending_title).encode("utf-8") if pending_title else b""
+                                pending_title = None
+                                n = (len(m) + 15) // 16
+                                self.wfile.write(bytes([n]) + m.ljust(n * 16, b"\x00"))
+                                left = self.METAINT
+                        time.sleep(2048 / rate)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+
 class Stream(BaseHTTPRequestHandler):
     """Like the Enigma2 stream server: HTTP/1.0, no length, bytes in real time."""
     protocol_version = "HTTP/1.0"
@@ -193,10 +319,13 @@ class Stream(BaseHTTPRequestHandler):
 
 def main():
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 80
+    PORT[0] = port
     s1 = ThreadingHTTPServer(("0.0.0.0", port), Api)
     s2 = ThreadingHTTPServer(("0.0.0.0", 8001), Stream)
+    s3 = ThreadingHTTPServer(("0.0.0.0", 8002), RadioStream)
     threading.Thread(target=s2.serve_forever, daemon=True).start()
-    print("fake box on :%d and :8001" % port, flush=True)
+    threading.Thread(target=s3.serve_forever, daemon=True).start()
+    print("fake box on :%d, :8001 (live) and :8002 (radio)" % port, flush=True)
     s1.serve_forever()
 
 
