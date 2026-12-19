@@ -17,7 +17,8 @@ shot 02_update_offer 14              # box discovery on the local network; fake 
 key KEYCODE_BACK                     # not now
 shot 02_start_guide 4                # start view: the guide
 key KEYCODE_PROG_YELLOW              # guide -> music
-key KEYCODE_PROG_YELLOW              # music -> recordings
+key KEYCODE_PROG_YELLOW              # music -> radio
+key KEYCODE_PROG_YELLOW              # radio -> recordings
 shot 02_list 2
 key KEYCODE_DPAD_DOWN                # Series -> Test recording
 shot 03_details
@@ -143,7 +144,7 @@ shot 18e_music_back 2
 key KEYCODE_PROG_YELLOW              # yellow: music -> radio (RadioBrowser answers and stations of the fake box)
 shot 19_radio_home 2
 key KEYCODE_DPAD_DOWN
-key KEYCODE_DPAD_DOWN                # the region: Finland
+key KEYCODE_DPAD_DOWN                # the region (English in the emulator: language english)
 key KEYCODE_DPAD_CENTER
 shot 19b_radio_stations 2            # logo, tags and codec in the details
 key KEYCODE_PROG_GREEN               # favourite
