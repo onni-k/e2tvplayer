@@ -8,6 +8,7 @@ User-visible changes, newest first. `NEW:` feature, `UPD:` change, `FIX:` bug in
   Google TV: Radio tab. Favourites and recent are kept on the box for all TVs
 * NEW: The box relays radio streams for Samsung TVs (old TVs cannot open today's HTTPS) and reads
   the song titles; Google TV plays HLS stations too
+* FIX: The box search shows a box once when it answers at two addresses (wired and Wi-Fi)
 
 ## 1.2.0
 * NEW: Music: browse the drives and folders under /media and play the music there, a folder at a time,

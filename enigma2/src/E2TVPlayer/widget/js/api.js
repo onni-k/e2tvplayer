@@ -83,12 +83,19 @@ var Api = {
 		try { ip = webapis.network.getIp(); } catch (e) { ip = ''; }
 		var m = /^(\d+\.\d+\.\d+)\.\d+$/.exec(ip || '');
 		if (!m) { done([]); return; }
-		var prefix = m[1], left = 254, found = [], n;
+		var prefix = m[1], left = 254, found = [], ids = {}, n;
 		var finish = function () {
 			left--;
 			if (left === 0) {
 				found.sort(function (a, b) { return Number(a.split('.')[3]) - Number(b.split('.')[3]); });
-				done(found);
+				/* a box that answers at two addresses (wired and Wi-Fi) is shown once */
+				var seen = {}, out = [], i;
+				for (i = 0; i < found.length; i++) {
+					if (ids[found[i]] && seen[ids[found[i]]]) { continue; }
+					seen[ids[found[i]]] = true;
+					out.push(found[i]);
+				}
+				done(out);
 			}
 		};
 		for (n = 1; n <= 254; n++) {
@@ -99,7 +106,10 @@ var Api = {
 				x.onreadystatechange = function () {
 					if (x.readyState !== 4 || fin) { return; }
 					clearTimeout(t);
-					try { if (x.status === 200 && JSON.parse(x.responseText).app === 'E2TVPlayer') { found.push(h); } } catch (e) { }
+					try {
+						var r = JSON.parse(x.responseText);
+						if (x.status === 200 && r.app === 'E2TVPlayer') { found.push(h); ids[h] = r.id || ''; }
+					} catch (e) { }
 					end();
 				};
 				try { x.open('GET', 'http://' + h + '/e2tvplayer/info', true); x.send(null); } catch (e) { clearTimeout(t); end(); }

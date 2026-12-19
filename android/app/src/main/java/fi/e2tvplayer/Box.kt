@@ -123,6 +123,7 @@ object Box {
         val prefix = localPrefix(ctx)
         if (prefix == null) { done(emptyList()); return }
         val found = java.util.Collections.synchronizedList(ArrayList<String>())
+        val ids = java.util.concurrent.ConcurrentHashMap<String, String>()
         val scan = Executors.newFixedThreadPool(48)
         val left = java.util.concurrent.atomic.AtomicInteger(254)
         val finished = AtomicBoolean(false)
@@ -131,12 +132,15 @@ object Box {
             scan.execute {
                 try {
                     val js = JSONObject(fetch("http://$ip/e2tvplayer/info", 700))
-                    if (js.optString("app") == "E2TVPlayer") found.add(ip)
+                    if (js.optString("app") == "E2TVPlayer") { found.add(ip); ids[ip] = js.optString("id") }
                 } catch (_: Exception) {
                 }
                 if (left.decrementAndGet() == 0 && finished.compareAndSet(false, true)) {
                     scan.shutdown()
+                    // a box that answers at two addresses (wired and Wi-Fi, or the emulator's 10.0.2.2 and .3) is shown once
+                    val seen = HashSet<String>()
                     val list = found.sortedBy { it.substringAfterLast('.').toIntOrNull() ?: 0 }
+                        .filter { ip -> ids[ip].orEmpty().let { id -> id.isEmpty() || seen.add(id) } }
                     main.post { done(list) }
                 }
             }

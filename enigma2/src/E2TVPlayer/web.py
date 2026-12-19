@@ -501,7 +501,7 @@ if resource is not None:
 				request.setHeader(b"Content-Type", b"application/json; charset=utf-8")
 				request.setHeader(b"Access-Control-Allow-Origin", b"*")
 				return json.dumps({"app": "E2TVPlayer", "version": VERSION, "apk": bool(apk_path()), "web": True, "files": WEB_FILES,
-					"apkVersion": apk_version()}).encode("utf-8")
+					"apkVersion": apk_version(), "id": box_id()}).encode("utf-8")
 			request.setHeader(b"Content-Type", b"text/html; charset=utf-8")
 			from . import info
 			html = info.page_doc(info.page_html(host, VERSION, APP_TITLE, MOUNT, ZIP_NAME, bool(apk_path())), APP_TITLE)
@@ -655,6 +655,28 @@ if resource is not None:
 				start = 0
 			request.setHeader(b"Content-Type", b"application/json; charset=utf-8")
 			return json.dumps(job.snapshot(track, start)).encode("utf-8")
+
+
+_BOX_ID = []
+
+
+def box_id():
+	"""The same for every address of this box (wired and Wi-Fi): the search shows the box once."""
+	if not _BOX_ID:
+		bid = ""
+		for nic in ("eth0", "wlan0", "eth1"):
+			try:
+				with open("/sys/class/net/%s/address" % nic) as f:
+					bid = f.read().strip()
+			except (IOError, OSError):
+				continue
+			if bid and bid != "00:00:00:00:00:00":
+				break
+		if not bid:
+			import socket
+			bid = socket.gethostname()
+		_BOX_ID.append(bid)
+	return _BOX_ID[0]
 
 
 def _threaded(request, work, cache):

@@ -14,7 +14,7 @@ w.webapis={network:{getIp:()=>'192.168.68.104'},appcommon:{AppCommonScreenSaverS
   jumpForward:ms=>calls.push('jf '+ms),jumpBackward:ms=>calls.push('jb '+ms),getDuration:()=>1800000,getTotalTrackInfo:()=>tracks,setSelectTrack:(t,i)=>calls.push('track '+t+' '+i),setSilentSubtitle:b=>calls.push('silent '+b)}};
 // OpenWebif + box discovery
 const now=Math.floor(Date.now()/1000); const urls=[];
-const R={'/e2tvplayer/info':h=>h==='192.168.68.103'?{app:'E2TVPlayer'}:null,
+const R={'/e2tvplayer/info':h=>h==='192.168.68.103'||h==='192.168.68.150'?{app:'E2TVPlayer',id:'00:1d:ec:aa:bb:cc'}:null,   // one box at two addresses
  '/api/statusinfo':()=>({currservice_station:'Yle TV1'}),
  '/api/movielist':()=>({directory:'/media/hdd/movie/',bookmarks:[],movies:[{filename:'/media/hdd/movie/a.ts',eventname:'Movie',servicename:'Yle TV2',recordingtime:now-100,length:'30:00',filesize:1e9,serviceref:'1:0:0:0:0:0:0:0:0:0:/media/hdd/movie/a.ts'}]}),
  '/e2tvplayer/subs':()=>({status:'done',progress:1,tracks:[{key:'512_1',lang:'fin',label:'Finnish'}],cues:[{s:2,e:5,x:100,y:450,w:500,h:60,n:0}],dw:720,dh:576})};
@@ -28,7 +28,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms)); let fail=0; const check=(c,m)=
   w.App.onLoad(); await sleep(400);
   check(w.document.body.style.zoom==='1.5','scaling 1920 -> zoom '+w.document.body.style.zoom);
   check(reg.includes('ColorF0Red') && reg.includes('MediaPlayPause') && reg.includes('Tools'),'keys registered ('+reg.length+')');
-  check(w.Api.host==='192.168.68.103' && w.App.view==='epg','box found on the local network, the guide opens: '+w.Api.host+' '+w.App.view);
+  check(w.Api.host==='192.168.68.103' && w.App.view==='epg','box found on the local network (shown once for its two addresses), the guide opens: '+w.Api.host+' '+w.App.view);
   w.Dialog.close();   // this fake box has no channel list for the guide
   w.App.go('movies'); await sleep(50);
   check(txt('list').includes('Movie'),'recordings');
