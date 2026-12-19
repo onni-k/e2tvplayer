@@ -1,0 +1,58 @@
+12-19 18:10:05.449   499   674 D AudioTrack: createTrack_l(0): AUDIO_OUTPUT_FLAG_FAST denied by server; frameCount 0 -> 4512
+12-19 18:10:57.084  4438  4438 I ExoPlayerImpl: Init 4443225 [AndroidXMedia3/1.3.1] [generic_x86_64_arm64, sdk_gphone_x86_64, Google, 30]
+12-19 18:10:57.092  4438  4438 I DefaultRenderersFactory: Loaded FfmpegAudioRenderer.
+12-19 18:10:57.447  4438  4438 I E2TVPlayer: auto tracks: audio auto subtitles auto dvb [(fin, 16), (swe, 32)]
+12-19 18:10:57.673  4438  4438 I E2TVPlayer: audio decoder: ffmpegLavc60.3.100-eac3 (mode pcm)
+12-19 18:10:57.673  4438  4438 I E2TVPlayer: audio format: audio/eac3 fi 1ch
+12-19 18:11:21.824  4438  4438 I E2TVPlayer: audio decoder: ffmpegLavc60.3.100-aac (mode pcm)
+12-19 18:11:21.824  4438  4438 I E2TVPlayer: audio format: audio/mp4a-latm sv 1ch
+12-19 18:11:31.188  4438  5622 D AudioTrack: getTimestamp_l(17): device stall time corrected using current time 130825513370
+12-19 18:11:35.182  4438  4438 I ExoPlayerImpl: Release 4443225 [AndroidXMedia3/1.3.1] [generic_x86_64_arm64, sdk_gphone_x86_64, Google, 30] [media3.common, media3.ui, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.decoder.ffmpeg]
+12-19 18:11:51.513  4438  4438 I ExoPlayerImpl: Init a7adecf [AndroidXMedia3/1.3.1] [generic_x86_64_arm64, sdk_gphone_x86_64, Google, 30]
+12-19 18:11:51.514  4438  4438 I DefaultRenderersFactory: Loaded FfmpegAudioRenderer.
+12-19 18:11:51.727  4438  4438 I E2TVPlayer: auto tracks: audio auto subtitles last dvb [(fin, 16), (swe, 32)]
+12-19 18:11:51.791  4438  4438 I E2TVPlayer: audio decoder: ffmpegLavc60.3.100-aac (mode pcm)
+12-19 18:11:51.791  4438  4438 I E2TVPlayer: audio format: audio/mp4a-latm sv 1ch
+12-19 18:11:51.856  4438  6382 D AudioTrack: getTimestamp_l(18): device stall time corrected using current time 151494134741
+12-19 18:12:16.287  4438  6452 I E2TVPlayer: screenshot: Picture saved on the box: screenshot_1797703937
+12-19 18:12:20.310  4438  6382 D AudioTrack: getTimestamp_l(19): device stall time corrected using current time 179948228556
+12-19 18:12:30.698  4438  4438 I ExoPlayerImpl: Release a7adecf [AndroidXMedia3/1.3.1] [generic_x86_64_arm64, sdk_gphone_x86_64, Google, 30] [media3.common, media3.ui, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.decoder.ffmpeg]
+12-19 18:12:39.588  4438  6556 I E2TVPlayer: screenshot: Picture saved on the box: screenshot_1797703960
+12-19 18:12:53.656  4438  4438 I ExoPlayerImpl: Init b552a7d [AndroidXMedia3/1.3.1] [generic_x86_64_arm64, sdk_gphone_x86_64, Google, 30]
+12-19 18:12:53.657  4438  4438 I DefaultRenderersFactory: Loaded FfmpegAudioRenderer.
+12-19 18:12:54.175  4438  4438 I E2TVPlayer: auto tracks: audio auto subtitles last dvb [(fin, 16), (swe, 32)]
+12-19 18:12:54.256  4438  4438 I E2TVPlayer: audio decoder: ffmpegLavc60.3.100-aac (mode pcm)
+12-19 18:12:54.256  4438  4438 I E2TVPlayer: audio format: audio/mp4a-latm sv 1ch
+12-19 18:12:56.458  4438  6641 D AudioTrack: getTimestamp_l(20): device stall time corrected using current time 216095733752
+12-19 18:13:14.909  4438  4438 I E2TVPlayer: auto tracks: audio auto subtitles last dvb [(fin, 16), (swe, 32)]
+12-19 18:13:14.917  4438  4438 I E2TVPlayer: audio decoder: ffmpegLavc60.3.100-aac (mode pcm)
+12-19 18:13:14.917  4438  4438 I E2TVPlayer: audio format: audio/mp4a-latm sv 1ch
+12-19 18:13:17.414  4438  6641 D AudioTrack: getTimestamp_l(21): device stall time corrected using current time 237051823408
+12-19 18:13:23.216  4438  4438 I E2TVPlayer: auto tracks: audio auto subtitles last dvb [(fin, 16), (swe, 32)]
+12-19 18:13:23.222  4438  4438 I E2TVPlayer: audio decoder: ffmpegLavc60.3.100-aac (mode pcm)
+12-19 18:13:23.223  4438  4438 I E2TVPlayer: audio format: audio/mp4a-latm sv 1ch
+12-19 18:13:25.745  4438  6641 D AudioTrack: getTimestamp_l(22): device stall time corrected using current time 245382960195
+12-19 18:13:30.263  4438  4438 I ExoPlayerImpl: Release b552a7d [AndroidXMedia3/1.3.1] [generic_x86_64_arm64, sdk_gphone_x86_64, Google, 30] [media3.common, media3.ui, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.decoder.ffmpeg]
+12-19 18:13:56.576  4438  4438 I ExoPlayerImpl: Init 16f9ed8 [AndroidXMedia3/1.3.1] [generic_x86_64_arm64, sdk_gphone_x86_64, Google, 30]
+12-19 18:13:56.577  4438  4438 I DefaultRenderersFactory: Loaded FfmpegAudioRenderer.
+12-19 18:13:57.105  4438  4438 I E2TVPlayer: auto tracks: audio auto subtitles last dvb [(fin, 16), (swe, 32)]
+12-19 18:13:57.147  4438  4438 I E2TVPlayer: audio decoder: ffmpegLavc60.3.100-aac (mode pcm)
+12-19 18:13:57.147  4438  4438 I E2TVPlayer: audio format: audio/mp4a-latm sv 1ch
+12-19 18:13:59.381  4438  6958 D AudioTrack: getTimestamp_l(23): device stall time corrected using current time 279018399874
+12-19 18:14:02.210  4438  4438 I E2TVPlayer: auto tracks: audio auto subtitles last dvb [(fin, 16), (swe, 32)]
+12-19 18:14:02.217  4438  4438 I E2TVPlayer: audio decoder: ffmpegLavc60.3.100-aac (mode pcm)
+12-19 18:14:02.217  4438  4438 I E2TVPlayer: audio format: audio/mp4a-latm sv 1ch
+12-19 18:14:04.726  4438  6958 D AudioTrack: getTimestamp_l(24): device stall time corrected using current time 284363987126
+12-19 18:14:11.777  4438  4438 I ExoPlayerImpl: Release 16f9ed8 [AndroidXMedia3/1.3.1] [generic_x86_64_arm64, sdk_gphone_x86_64, Google, 30] [media3.common, media3.ui, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.decoder.ffmpeg]
+12-19 18:14:31.432  4438  4438 I ExoPlayerImpl: Init be7703f [AndroidXMedia3/1.3.1] [generic_x86_64_arm64, sdk_gphone_x86_64, Google, 30]
+12-19 18:14:31.432  4438  4438 I DefaultRenderersFactory: Loaded FfmpegVideoRenderer.
+12-19 18:14:31.433  4438  4438 I DefaultRenderersFactory: Loaded FfmpegAudioRenderer.
+12-19 18:14:41.715  4438  4438 I ExoPlayerImpl: Release be7703f [AndroidXMedia3/1.3.1] [generic_x86_64_arm64, sdk_gphone_x86_64, Google, 30] [media3.common, media3.ui, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.decoder.ffmpeg]
+12-19 18:14:41.723  4438  7249 W MessageQueue: 	at androidx.media3.exoplayer.audio.DefaultAudioSink.lambda$releaseAudioTrackAsync$1(DefaultAudioSink.java:1893)
+12-19 18:14:41.723  4438  7249 W MessageQueue: 	at androidx.media3.exoplayer.audio.DefaultAudioSink$$ExternalSyntheticLambda13.run(D8$$SyntheticClass:0)
+12-19 18:14:57.247  4438  4438 I ExoPlayerImpl: Init 7ad4fa0 [AndroidXMedia3/1.3.1] [generic_x86_64_arm64, sdk_gphone_x86_64, Google, 30]
+12-19 18:14:57.248  4438  4438 I DefaultRenderersFactory: Loaded FfmpegVideoRenderer.
+12-19 18:14:57.248  4438  4438 I DefaultRenderersFactory: Loaded FfmpegAudioRenderer.
+12-19 18:14:59.893  4438  7358 D AudioTrack: getTimestamp_l(27): device stall time corrected using current time 339530561138
+12-19 18:15:10.424  4438  7358 D AudioTrack: getTimestamp_l(28): device stall time corrected using current time 350061408927
+12-19 18:15:14.455  4438  4438 I ExoPlayerImpl: Release 7ad4fa0 [AndroidXMedia3/1.3.1] [generic_x86_64_arm64, sdk_gphone_x86_64, Google, 30] [media3.common, media3.ui, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor, media3.decoder.ffmpeg]
