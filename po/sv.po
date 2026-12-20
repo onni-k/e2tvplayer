@@ -610,8 +610,8 @@ msgid "<span class=\"k k-green\"></span>Sort"
 msgstr "<span class=\"k k-green\"></span>Sortera"
 
 #: web/views.js
-msgid "<span class=\"k k-yellow\"></span>Channels"
-msgstr "<span class=\"k k-yellow\"></span>Kanaler"
+msgid "<span class=\"k k-yellow\"></span>Music"
+msgstr "<span class=\"k k-yellow\"></span>Musik"
 
 #: web/views.js
 msgid "<span class=\"k k-blue\"></span>Settings"
@@ -822,8 +822,8 @@ msgid "<span class=\"k k-red\"></span>Timer"
 msgstr "<span class=\"k k-red\"></span>Timer"
 
 #: web/views.js
-msgid "<span class=\"k k-yellow\"></span>Music"
-msgstr "<span class=\"k k-yellow\"></span>Musik"
+msgid "<span class=\"k k-yellow\"></span>Radio"
+msgstr "<span class=\"k k-yellow\"></span>Radio"
 
 #: web/views.js
 msgid "<span class=\"k k-ret\">RETURN</span>Channels"
@@ -882,8 +882,8 @@ msgid "This programme cannot be recorded (no event id)."
 msgstr "Programmet kan inte spelas in (händelse-id saknas)."
 
 #: web/views.js
-msgid "<span class=\"k k-yellow\"></span>Radio"
-msgstr "<span class=\"k k-yellow\"></span>Radio"
+msgid "<span class=\"k k-yellow\"></span>Channels"
+msgstr "<span class=\"k k-yellow\"></span>Kanaler"
 
 #: web/views.js
 msgid "Loading music…"

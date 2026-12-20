@@ -610,8 +610,8 @@ msgid "<span class=\"k k-green\"></span>Sort"
 msgstr "<span class=\"k k-green\"></span>Järjestys"
 
 #: web/views.js
-msgid "<span class=\"k k-yellow\"></span>Channels"
-msgstr "<span class=\"k k-yellow\"></span>Kanavat"
+msgid "<span class=\"k k-yellow\"></span>Music"
+msgstr "<span class=\"k k-yellow\"></span>Musiikki"
 
 #: web/views.js
 msgid "<span class=\"k k-blue\"></span>Settings"
@@ -822,8 +822,8 @@ msgid "<span class=\"k k-red\"></span>Timer"
 msgstr "<span class=\"k k-red\"></span>Ajastus"
 
 #: web/views.js
-msgid "<span class=\"k k-yellow\"></span>Music"
-msgstr "<span class=\"k k-yellow\"></span>Musiikki"
+msgid "<span class=\"k k-yellow\"></span>Radio"
+msgstr "<span class=\"k k-yellow\"></span>Radio"
 
 #: web/views.js
 msgid "<span class=\"k k-ret\">RETURN</span>Channels"
@@ -882,8 +882,8 @@ msgid "This programme cannot be recorded (no event id)."
 msgstr "Ohjelmaa ei voi ajastaa (ohjelmatunniste puuttuu)."
 
 #: web/views.js
-msgid "<span class=\"k k-yellow\"></span>Radio"
-msgstr "<span class=\"k k-yellow\"></span>Radio"
+msgid "<span class=\"k k-yellow\"></span>Channels"
+msgstr "<span class=\"k k-yellow\"></span>Kanavat"
 
 #: web/views.js
 msgid "Loading music…"

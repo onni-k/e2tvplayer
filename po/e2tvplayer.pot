@@ -608,7 +608,7 @@ msgid "<span class=\"k k-green\"></span>Sort"
 msgstr ""
 
 #: web/views.js
-msgid "<span class=\"k k-yellow\"></span>Channels"
+msgid "<span class=\"k k-yellow\"></span>Music"
 msgstr ""
 
 #: web/views.js
@@ -820,7 +820,7 @@ msgid "<span class=\"k k-red\"></span>Timer"
 msgstr ""
 
 #: web/views.js
-msgid "<span class=\"k k-yellow\"></span>Music"
+msgid "<span class=\"k k-yellow\"></span>Radio"
 msgstr ""
 
 #: web/views.js
@@ -880,7 +880,7 @@ msgid "This programme cannot be recorded (no event id)."
 msgstr ""
 
 #: web/views.js
-msgid "<span class=\"k k-yellow\"></span>Radio"
+msgid "<span class=\"k k-yellow\"></span>Channels"
 msgstr ""
 
 #: web/views.js

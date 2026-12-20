@@ -2,6 +2,9 @@
 
 User-visible changes, newest first. `NEW:` feature, `UPD:` change, `FIX:` bug in a released version.
 
+## 1.3.3
+* UPD: The yellow key cycles Guide → Radio → Recordings → Music → Channels → Guide
+
 ## 1.3.2
 * FIX: Old Samsung TVs: the remote's volume and mute keys change the TV volume while the app is
   open (the app never managed to give them back to the TV, in any earlier version either)

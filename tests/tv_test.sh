@@ -16,8 +16,7 @@ shot 01_search 2
 shot 02_update_offer 14              # box discovery on the local network; fake box has a newer APK
 key KEYCODE_BACK                     # not now
 shot 02_start_guide 4                # start view: the guide
-key KEYCODE_PROG_YELLOW              # guide -> music
-key KEYCODE_PROG_YELLOW              # music -> radio
+key KEYCODE_PROG_YELLOW              # guide -> radio
 key KEYCODE_PROG_YELLOW              # radio -> recordings
 shot 02_list 2
 key KEYCODE_DPAD_DOWN                # Series -> Test recording
@@ -124,7 +123,9 @@ key KEYCODE_DPAD_CENTER              # OK again: info and the bar hidden
 shot 16f_live_info_closed 1
 key KEYCODE_BACK                     # back to the guide on channel 2
 shot 16g_guide_return 2
-key KEYCODE_PROG_YELLOW              # yellow: guide -> music, the drives (tests/media of the fake box)
+key KEYCODE_PROG_YELLOW              # yellow: guide -> radio
+key KEYCODE_PROG_YELLOW              # radio -> recordings
+key KEYCODE_PROG_YELLOW              # recordings -> music, the drives (tests/media of the fake box)
 shot 18_music_drives 2
 key KEYCODE_DPAD_CENTER              # hdd
 key KEYCODE_DPAD_DOWN
@@ -141,7 +142,9 @@ key KEYCODE_DPAD_DOWN                # next track: folder cover, plain lyrics
 shot 18d_music_next 3
 key KEYCODE_BACK                     # back to the list on the track played last
 shot 18e_music_back 2
-key KEYCODE_PROG_YELLOW              # yellow: music -> radio (RadioBrowser answers and stations of the fake box)
+key KEYCODE_PROG_YELLOW              # yellow: music -> channels
+key KEYCODE_PROG_YELLOW              # channels -> guide
+key KEYCODE_PROG_YELLOW              # guide -> radio (RadioBrowser answers and stations of the fake box)
 shot 19_radio_home 2
 key KEYCODE_DPAD_DOWN
 key KEYCODE_DPAD_DOWN                # the region (English in the emulator: language english)

@@ -136,7 +136,7 @@ Views.movies = {
 		footer(T('<span class="k k-ok">OK</span>Play') +
 			T('<span class="k k-red"></span>Delete') +
 			T('<span class="k k-green"></span>Sort') +
-			T('<span class="k k-yellow"></span>Channels') +
+			T('<span class="k k-yellow"></span>Music') +
 			T('<span class="k k-blue"></span>Settings') +
 			T('<span class="k k-ret">RETURN</span>Up'));
 		if (!Views.movies.data && !Views.movies.error) { Views.movies.load(null); }
@@ -315,7 +315,7 @@ Views.movies = {
 				M.render(0);
 				U.toast(M.sortMode() === 'name' ? T('Sort: by name') : T('Sort: newest first'), 1500);
 				return true;
-			case tvKey.KEY_YELLOW: App.go('channels'); return true;
+			case tvKey.KEY_YELLOW: App.go('music'); return true;
 			case tvKey.KEY_BLUE: App.go('settings'); return true;
 			case tvKey.KEY_RETURN:
 				if (M.data && M.dir !== M.root) { M.up(); return true; }
@@ -678,7 +678,7 @@ Views.epg = {
 		U.show('epg', true);
 		footer(T('<span class="k k-ok">OK</span>Watch / info') +
 			T('<span class="k k-red"></span>Timer') +
-			T('<span class="k k-yellow"></span>Music') +
+			T('<span class="k k-yellow"></span>Radio') +
 			T('<span class="k k-blue"></span>Settings') +
 			T('<span class="k k-ret">RETURN</span>Channels') +
 			' &nbsp; ' + T('◀◀▶▶ ±2 h'));
@@ -991,7 +991,7 @@ Views.epg = {
 			case tvKey.KEY_INFO: E.info(); return true;
 			case tvKey.KEY_RED:
 			case tvKey.KEY_REC: E.toggleTimer(); return true;
-			case tvKey.KEY_YELLOW: App.go('music'); return true;
+			case tvKey.KEY_YELLOW: App.go('radio'); return true;
 			case tvKey.KEY_BLUE: App.go('settings'); return true;
 			case tvKey.KEY_RETURN: App.go('channels'); return true;
 		}
@@ -1012,7 +1012,7 @@ Views.music = {
 		U.show('browser', true);
 		U.show('settings', false);
 		footer(T('<span class="k k-ok">OK</span>Play') +
-			T('<span class="k k-yellow"></span>Radio') +
+			T('<span class="k k-yellow"></span>Channels') +
 			T('<span class="k k-blue"></span>Settings') +
 			T('<span class="k k-ret">RETURN</span>Up'));
 		if (V.data) { V.render(Browser.list.index); }
@@ -1120,7 +1120,7 @@ Views.music = {
 				else if (it.type === 'dir') { V.open(it.path); }
 				else if (it.type === 'file') { Music.start(V.data.files, it.n); }
 				return true;
-			case tvKey.KEY_YELLOW: App.go('radio'); return true;
+			case tvKey.KEY_YELLOW: App.go('channels'); return true;
 			case tvKey.KEY_BLUE: App.go('settings'); return true;
 			case tvKey.KEY_RETURN:
 				if (V.data && V.data.path) { V.up(); return true; }

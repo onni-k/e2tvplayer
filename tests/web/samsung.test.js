@@ -98,7 +98,8 @@ key(K.KEY_RED); key(K.KEY_RIGHT); key(K.KEY_ENTER);
 check($('list').querySelectorAll('.row').length===before-1 && urls.some(u=>u.includes('moviedelete')),'delete');
 key(K.KEY_GREEN); check(txt('crumb').includes('A–Z'),'sort order changed');
 // channels
-key(K.KEY_YELLOW); check(txt('crumb')==='Channels' && $('list').querySelectorAll('.row').length===2,'bouquet list');
+key(K.KEY_YELLOW); check(w.App.view==='music' && txt('list').includes('hdd'),'recordings: yellow -> music');
+key(K.KEY_YELLOW); check(txt('crumb')==='Channels' && $('list').querySelectorAll('.row').length===2,'music: yellow -> channels, the bouquet list');
 key(K.KEY_ENTER); check($('list').querySelectorAll('.row').length===2,'marker filtered out');
 check(txt('list').includes('News'),'EPG now: '+txt('list'));
 key(K.KEY_ENTER); check(calls.some(c=>/^Init http:\/\/192\.168\.1\.10\/e2tvplayer\/live\?id=tv\d+&sref=1%3A0%3A19%3A11%3A1%3A20F6%3AEEEE0000%3A0%3A0%3A0%3A$/.test(c)),'live stream');
@@ -118,7 +119,7 @@ key(K.KEY_CH_DOWN); check(calls.some(c=>c.includes('sref=1%3A0%3A19%3A12')),'cha
   w.Store.set('p_liveArrows',''); w.Views.channels.zap=z; }
 key(K.KEY_RETURN); key(K.KEY_RETURN); check(txt('crumb')==='Channels','back to bouquets'); key(K.KEY_RETURN);
 check(txt('crumb').startsWith('Recordings'),'back to recordings');
-// programme guide: yellow cycles recordings -> channels -> guide -> recordings
+// programme guide: yellow cycles guide -> radio -> recordings -> music -> channels -> guide
 // TOOLS in the lists: language and the audio/subtitle preferences
 key(K.KEY_TOOLS);
 check(txt('tr-rows').includes('Audio◀ automatic ▶') && txt('tr-rows').includes('1st choice◀ original ▶') && txt('tr-rows').includes('2nd choice◀ English ▶'),'TOOLS in the list: audio preferences: '+txt('tr-rows'));
@@ -130,7 +131,7 @@ check($('tracks').className==='compact' && $('tr-rows').querySelectorAll('.tr-ro
 key(K.KEY_DOWN); key(K.KEY_DOWN); key(K.KEY_DOWN); key(K.KEY_DOWN);
 check(txt('tr-rows').includes('Live TV ▲▼ CH+/−◀ ▲ next channel ▶') && txt('tr-rows').includes('Start view◀ Guide ▶') && txt('tr-rows').includes('Screenshot') && !txt('tr-rows').endsWith('▼') && $('tr-rows').querySelector('.sel').textContent.includes('Screenshot'),'TOOLS: the window follows the selection to the last row: '+txt('tr-rows'));
 w.Store.set('p_sub1',''); key(K.KEY_RETURN);
-key(K.KEY_YELLOW); key(K.KEY_YELLOW);
+key(K.KEY_YELLOW); key(K.KEY_YELLOW); key(K.KEY_YELLOW);
 check(w.App.view==='epg' && $('epg').style.display==='block' && $('browser').style.display==='none','guide opened with the yellow key');
 check(txt('crumb')==='Programme guide › Suosikit' && $('epg-grid').querySelectorAll('.epg-ch').length===2,'guide: bouquet and channels: '+txt('crumb'));
 check(urls.some(u=>u.includes('/api/epgservice?sRef=1%3A0%3A19%3A11')),'guide: channel events loaded');
@@ -158,28 +159,7 @@ key(K.KEY_ENTER); check($('info').style.display!=='block' && $('osd').style.disp
 w.Views.channels.zap(1);
 key(K.KEY_RETURN); check(!w.Player.active && w.App.view==='epg' && $('epg').style.display==='block' && w.Views.epg.row===1 && txt('epg-i-meta').startsWith('Yle TV2'),'guide: back to the guide on the channel watched last: '+txt('epg-i-meta'));
 key(K.KEY_UP);
-key(K.KEY_YELLOW); check(w.App.view==='music' && $('epg').style.display==='none' && $('browser').style.display==='block' && txt('list').includes('hdd'),'guide: yellow -> music, the drives: '+txt('list'));
-// music
-key(K.KEY_ENTER); check(txt('crumb').includes('Music › hdd › music') && txt('list').includes('One') && txt('list').includes('Live') && txt('list').includes('Two <i>') && txt('list').includes('3:20'),'music: folder with sub-folder and tracks: '+txt('list'));
-check(w.Store.get('musicPath')==='/media/hdd/music','music: the folder is remembered');
-key(K.KEY_DOWN); key(K.KEY_DOWN); check($('d-desc').innerHTML.includes('music/cover?path=%2Fmedia%2Fhdd%2Fmusic%2F01%20One.mp3') && txt('d-meta').includes('Band') && txt('d-meta').includes('lyrics'),'music: details with the cover and lyrics mark: '+txt('d-meta'));
-{ const n0=calls.length; key(K.KEY_ENTER);
-  check(calls.slice(n0).some(c=>c==='Init http://192.168.1.10/e2tvplayer/music/file?path=%2Fmedia%2Fhdd%2Fmusic%2F01%20One.mp3') && w.Player.item.music,'music: OK plays the file from the box');
-  check($('music').style.display==='block' && txt('m-title')==='One' && txt('m-artist')==='Band' && txt('m-album').includes('1 / 2') && w.Music.coverUrl.includes('music/cover?path='),'music: the playing screen: '+txt('m-album'));
-  check($('m-lines').querySelectorAll('.m-l').length===3,'music: timed lyrics loaded');
-  w.Player.onTime(12000); w.Music.tick(12);
-  check($('m-l1').className==='m-l cur' && $('m-l0').className==='m-l','music: the lyrics follow the song');
-  check($('osd').style.display!=='block' && txt('m-time').startsWith('0:12 / '),'music: own progress, no video bar: '+txt('m-time'));
-  key(K.KEY_INFO); check($('m-lyrics').style.display==='none','music: INFO hides the lyrics'); key(K.KEY_INFO);
-  const n1=calls.length; key(K.KEY_DOWN);
-  check(calls.slice(n1).some(c=>c.includes('02%20Two.flac')) && txt('m-title')==='Two <i>' && txt('m-lines').includes('No lyrics'),'music: ▼ next track (no lyrics)');
-  const n2=calls.length; w.Player.onEnd();
-  check(!w.Player.active && $('music').style.display==='none' && w.App.view==='music' && w.Browser.list.current().title==='Two <i>','music: the folder played to the end, back on the last track');
-  key(K.KEY_UP); key(K.KEY_ENTER); w.Player.onEnd();
-  check(w.Player.active && txt('m-title')==='Two <i>','music: the next track starts at the end of a track');
-  key(K.KEY_RETURN); check(!w.Player.active && $('music').style.display==='none','music: RETURN stops'); }
-key(K.KEY_RETURN); check(txt('list').includes('hdd') && !txt('list').includes('One'),'music: RETURN goes up to the drives');
-key(K.KEY_YELLOW); check(w.App.view==='radio' && txt('list').includes('Favourites') && txt('list').includes('Recently played') && txt('list').includes('Finland') && txt('list').includes('Countries'),'music: yellow -> radio home: '+txt('list'));
+key(K.KEY_YELLOW); check(w.App.view==='radio' && txt('list').includes('Favourites') && txt('list').includes('Recently played') && txt('list').includes('Finland') && txt('list').includes('Countries'),'guide: yellow -> radio home: '+txt('list'));
 // radio
 calls.length=0; key(K.KEY_DOWN); key(K.KEY_ENTER); check(txt('list').includes('Old Radio') && txt('crumb').includes('Recently played'),'radio: recently played');
 key(K.KEY_RETURN); key(K.KEY_DOWN); key(K.KEY_ENTER);
@@ -201,6 +181,29 @@ key(K.KEY_RETURN); check(w.Browser.list.current().title==='Finland','radio: back
 key(K.KEY_DOWN); key(K.KEY_ENTER); check(urls.some(c=>c.includes('by=country&value=SE&remember=1&name=Sweden')) && txt('crumb').includes('Radio › Sweden'),'radio: a country chosen is remembered');
 key(K.KEY_RETURN); key(K.KEY_RETURN); check(w.App.view==='radio' && txt('list').includes('Favourites'),'radio: back to the start');
 key(K.KEY_YELLOW); check(w.App.view==='movies' && $('browser').style.display==='block','radio: yellow -> recordings');
+key(K.KEY_YELLOW); check(w.App.view==='music' && $('browser').style.display==='block' && txt('list').includes('hdd'),'recordings: yellow -> music, the drives: '+txt('list'));
+// music
+key(K.KEY_ENTER); check(txt('crumb').includes('Music › hdd › music') && txt('list').includes('One') && txt('list').includes('Live') && txt('list').includes('Two <i>') && txt('list').includes('3:20'),'music: folder with sub-folder and tracks: '+txt('list'));
+check(w.Store.get('musicPath')==='/media/hdd/music','music: the folder is remembered');
+key(K.KEY_DOWN); key(K.KEY_DOWN); check($('d-desc').innerHTML.includes('music/cover?path=%2Fmedia%2Fhdd%2Fmusic%2F01%20One.mp3') && txt('d-meta').includes('Band') && txt('d-meta').includes('lyrics'),'music: details with the cover and lyrics mark: '+txt('d-meta'));
+{ const n0=calls.length; key(K.KEY_ENTER);
+  check(calls.slice(n0).some(c=>c==='Init http://192.168.1.10/e2tvplayer/music/file?path=%2Fmedia%2Fhdd%2Fmusic%2F01%20One.mp3') && w.Player.item.music,'music: OK plays the file from the box');
+  check($('music').style.display==='block' && txt('m-title')==='One' && txt('m-artist')==='Band' && txt('m-album').includes('1 / 2') && w.Music.coverUrl.includes('music/cover?path='),'music: the playing screen: '+txt('m-album'));
+  check($('m-lines').querySelectorAll('.m-l').length===3,'music: timed lyrics loaded');
+  w.Player.onTime(12000); w.Music.tick(12);
+  check($('m-l1').className==='m-l cur' && $('m-l0').className==='m-l','music: the lyrics follow the song');
+  check($('osd').style.display!=='block' && txt('m-time').startsWith('0:12 / '),'music: own progress, no video bar: '+txt('m-time'));
+  key(K.KEY_INFO); check($('m-lyrics').style.display==='none','music: INFO hides the lyrics'); key(K.KEY_INFO);
+  const n1=calls.length; key(K.KEY_DOWN);
+  check(calls.slice(n1).some(c=>c.includes('02%20Two.flac')) && txt('m-title')==='Two <i>' && txt('m-lines').includes('No lyrics'),'music: ▼ next track (no lyrics)');
+  const n2=calls.length; w.Player.onEnd();
+  check(!w.Player.active && $('music').style.display==='none' && w.App.view==='music' && w.Browser.list.current().title==='Two <i>','music: the folder played to the end, back on the last track');
+  key(K.KEY_UP); key(K.KEY_ENTER); w.Player.onEnd();
+  check(w.Player.active && txt('m-title')==='Two <i>','music: the next track starts at the end of a track');
+  key(K.KEY_RETURN); check(!w.Player.active && $('music').style.display==='none','music: RETURN stops'); }
+key(K.KEY_RETURN); check(txt('list').includes('hdd') && !txt('list').includes('One'),'music: RETURN goes up to the drives');
+key(K.KEY_YELLOW); check(w.App.view==='channels' && txt('crumb').startsWith('Channels'),'music: yellow -> channels: '+txt('crumb'));
+key(K.KEY_RETURN); if (w.App.view==='channels') key(K.KEY_RETURN); check(w.App.view==='movies','channels: RETURN -> recordings');
 // settings
 key(K.KEY_BLUE); check($('settings').style.display==='block','settings');
 key(K.KEY_1);key(K.KEY_0);key(K.KEY_0); key(K.KEY_RIGHT);key(K.KEY_RIGHT);key(K.KEY_RIGHT);
@@ -236,7 +239,7 @@ key(K.KEY_RETURN); check($('tracks').style.display==='none' && w.Player.active,'
 key(K.KEY_MENU); check($('tracks').style.display==='none','MENU stays with the TV');
 key(K.KEY_RETURN); check(!w.Player.active,'playback stopped');
 // live info
-key(K.KEY_YELLOW); if(txt('crumb')==='Channels') key(K.KEY_ENTER); key(K.KEY_UP); key(K.KEY_DOWN);
+key(K.KEY_YELLOW); key(K.KEY_YELLOW); if(txt('crumb')==='Channels') key(K.KEY_ENTER); key(K.KEY_UP); key(K.KEY_DOWN);
 while(w.Browser.list.current().s.servicename!=='Yle TV1') key(K.KEY_DOWN);
 key(K.KEY_ENTER); key(K.KEY_INFO);
 check(txt('i-title')==='News' && txt('i-next').includes('Next') && txt('osd-time').startsWith('LIVE '),'live INFO: '+txt('i-meta')+' / '+txt('i-next'));

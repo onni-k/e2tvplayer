@@ -57,7 +57,7 @@ warnings if OpenWebif is not on port 80 or login is turned on.
 | BACK | parent folder / quit dialog | stop (position is saved) | stop |
 
 The chosen subtitle and audio languages are remembered. Colour keys, MENU and INFO work on TVs that have them.
-The yellow key (or the Guide tab) cycles Recordings → Channels → Guide.
+The yellow key (or the Guide tab) cycles Guide → Radio → Recordings → Music → Channels → Guide.
 
 ## Samsung Tizen (2015–)
 
@@ -67,7 +67,7 @@ The yellow key (or the Guide tab) cycles Recordings → Channels → Guide.
    (custom .wgt). It logs in to a Samsung account and signs the package for the TV.
 
 Keys and functions as on the old Samsung (TOOLS = audio, subtitles, language and screenshot; INFO = programme info;
-yellow = Recordings → Channels → Guide).
+yellow = Guide → Radio → Recordings → Music → Channels → Guide).
 Subtitles are extracted on the box as for the old Samsung, because the Tizen player does not show DVB subtitles.
 The app code is loaded from the box, so updating the box plugin updates the app (restart the app).
 
@@ -85,7 +85,7 @@ The app code is loaded from the box, so updating the box plugin updates the app 
 | TOOLS | audio / subtitles / timing / language / screenshot |
 | RETURN / EXIT | back to the list; in the list, quit dialog |
 
-In the lists the yellow key cycles Recordings → Channels → Programme guide. In the guide: ▲▼ channel,
+In the lists the yellow key cycles Guide → Radio → Recordings → Music → Channels → Guide. In the guide: ▲▼ channel,
 ◀▶ programme, CH +/− page, ◀◀ ▶▶ ±2 h, OK watch (running programme) or details (coming programme).
 
 The Samsung player does not show DVB subtitles, so the box renders them into images (`subs.py` for recordings,
@@ -93,7 +93,7 @@ The Samsung player does not show DVB subtitles, so the box renders them into ima
 
 ## Music
 
-The yellow key cycles Recordings → Channels → Guide → **Music** (Google TV: the Music tab). The music page lists the drives
+The yellow key goes from Recordings to **Music** (Google TV: the Music tab). The music page lists the drives
 and network shares under `/media` and their folders; OK plays a track and the rest of the folder after it.
 
 - Tags of MP3 (ID3v1, ID3v2.2–2.4) and FLAC are read by the box itself; other formats (M4A, OGG, Opus, WMA, WAV) show
@@ -106,7 +106,7 @@ and network shares under `/media` and their folders; OK plays a track and the re
 
 ## Internet radio
 
-After Music, yellow goes to **Radio** (Google TV: the Radio tab). The stations come from the
+After the Guide, yellow goes to **Radio** (Google TV: the Radio tab). The stations come from the
 [RadioBrowser](https://www.radio-browser.info/) database, which the box asks directly (no other plugin needed).
 
 - The first page: favourites, recently played, the stations of your region (first by the app language: Finnish →

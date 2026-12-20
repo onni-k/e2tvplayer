@@ -1150,7 +1150,8 @@ class MainActivity : Activity() {
                 }
                 KeyEvent.KEYCODE_PROG_GREEN -> { if (mode == "radio") toggleRadioFav(pos) else toggleSort(); return true }
                 KeyEvent.KEYCODE_PROG_YELLOW -> {
-                    when (mode) { "movies" -> showChannels(); "channels" -> showEpg(); "epg" -> showMusic(); "music" -> showRadio(); else -> showMovies() }
+                    // guide -> radio -> recordings -> music -> channels -> guide
+                    when (mode) { "epg" -> showRadio(); "radio" -> showMovies(); "movies" -> showMusic(); "music" -> showChannels(); else -> showEpg() }
                     return true
                 }
                 KeyEvent.KEYCODE_PROG_BLUE, KeyEvent.KEYCODE_SETTINGS -> { settings(); return true }
