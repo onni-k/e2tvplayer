@@ -20,7 +20,8 @@ Versions are not repeated here; read them where they are set:
   recordings → PNG), `live.py` (live relay + subtitles), `shots.py` (screenshots, data folders),
   `music.py` (music under /media: listing, MP3/FLAC tags, covers, lyrics), `radio.py` (internet radio:
   RadioBrowser client, favourites/recent/region in radio.json, stream relay with ICY titles, logos),
-  `hls.py` (HLS radio joined into one audio stream for the relay),
+  `hls.py` (HLS radio joined into one audio stream for the relay), `update.py` (updates from the
+  GitHub releases: newest release, CHANGELOG since the installed version, opkg install),
   `info.py` (instructions page = plugin screen, .po reader), `langtest.py` (Orsay language test
   apps), `plugin.py` (Enigma2 entry). `enigma2/src/External/` is the OpenWebif hook.
 - `enigma2/src/E2TVPlayer/widget/` — the Samsung web app, shared by Orsay (2011–2014) and Tizen.
@@ -34,8 +35,9 @@ Versions are not repeated here; read them where they are set:
   `MusicActivity` (music and radio playing screen, `Covers`), `Box`
   (OpenWebif HTTP, formatting), `I18n`, `Shots`.
 - `po/` — translations; `tools/i18n.py` generates the app data (see **Translations**).
-- `tests/web/` — jsdom tests of the Samsung apps; `tests/music_test.py`, `tests/radio_test.py` — the
-  box's music and radio modules (run by `npm test`; radio without the internet: a fake RadioBrowser
+- `tests/web/` — jsdom tests of the Samsung apps; `tests/music_test.py`, `tests/radio_test.py`, `tests/update_test.py` — the
+  box's music, radio and update modules; `tests/plugin_test.py` — the plugin screens (update flow) with
+  stand-ins for the Enigma2 modules (run by `npm test`; radio without the internet: a fake RadioBrowser
   and a local ICY server); `tests/fake_box.py` + `tests/tv_test.sh` — emulator test of the Google TV
   app against a simulated box, which serves the small music library in `tests/media` and radio
   stations on port 8002. Cloud sessions cannot reach radio-browser.info: say so when you report.

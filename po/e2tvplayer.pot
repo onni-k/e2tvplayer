@@ -227,7 +227,7 @@ msgstr ""
 msgid "Start view"
 msgstr ""
 
-#: web/player.js web/util.js android/PlayerActivity.kt android/Prefs.kt
+#: web/player.js web/util.js android/PlayerActivity.kt android/Prefs.kt box/plugin.py
 msgid "off"
 msgstr ""
 
@@ -1284,11 +1284,51 @@ msgid "Turn them off"
 msgstr ""
 
 #: box/plugin.py
-msgid "OK / EXIT = close    up/down = scroll"
+msgid "on"
+msgstr ""
+
+#: box/plugin.py
+msgid "E2TVPlayer update"
+msgstr ""
+
+#: box/plugin.py
+msgid "green = update now    yellow = skip this version    EXIT = later    up/down = scroll"
+msgstr ""
+
+#: box/plugin.py
+msgid "Checking GitHub for a newer version..."
+msgstr ""
+
+#: box/plugin.py
+msgid "OK / EXIT = close    up/down = scroll    green = check for updates    yellow = automatic check: %s"
+msgstr ""
+
+#: box/plugin.py
+msgid "E2TVPlayer %s is available (installed: %s). What is new:"
+msgstr ""
+
+#: box/plugin.py
+msgid "Downloading and installing E2TVPlayer %s..."
 msgstr ""
 
 #: box/plugin.py
 msgid "Recordings and live TV for Samsung and Google TV televisions"
+msgstr ""
+
+#: box/plugin.py
+msgid "Cannot reach GitHub: %s"
+msgstr ""
+
+#: box/plugin.py
+msgid "The update failed:"
+msgstr ""
+
+#: box/plugin.py
+msgid "E2TVPlayer %s is the newest version."
+msgstr ""
+
+#: box/plugin.py
+msgid "E2TVPlayer %s is installed. Restart the GUI now to take it into use?"
 msgstr ""
 
 #: box/web.py

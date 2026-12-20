@@ -2,6 +2,12 @@
 
 User-visible changes, newest first. `NEW:` feature, `UPD:` change, `FIX:` bug in a released version.
 
+## 1.3.5
+* NEW: The box plugin updates itself from the GitHub releases: after start-up and once a day it
+  checks for a newer version, shows what changed and asks whether to install it (green), skip that
+  version (yellow) or ask later. Plugins → E2TVPlayer: green checks now, yellow turns the automatic
+  check on or off
+
 ## 1.3.4
 * UPD: Google TV: the tabs in the order of the yellow key (Guide, Radio, Recordings, Music, Channels)
 

@@ -229,7 +229,7 @@ msgstr "Live-tv ▲▼ CH+/−"
 msgid "Start view"
 msgstr "Startvy"
 
-#: web/player.js web/util.js android/PlayerActivity.kt android/Prefs.kt
+#: web/player.js web/util.js android/PlayerActivity.kt android/Prefs.kt box/plugin.py
 msgid "off"
 msgstr "av"
 
@@ -1286,12 +1286,52 @@ msgid "Turn them off"
 msgstr "Stäng av dem"
 
 #: box/plugin.py
-msgid "OK / EXIT = close    up/down = scroll"
-msgstr "OK / EXIT = stäng    upp/ned = rulla"
+msgid "on"
+msgstr "på"
+
+#: box/plugin.py
+msgid "E2TVPlayer update"
+msgstr "E2TVPlayer-uppdatering"
+
+#: box/plugin.py
+msgid "green = update now    yellow = skip this version    EXIT = later    up/down = scroll"
+msgstr "grön = uppdatera nu    gul = hoppa över den här versionen    EXIT = senare    upp/ned = rulla"
+
+#: box/plugin.py
+msgid "Checking GitHub for a newer version..."
+msgstr "Söker efter en nyare version på GitHub..."
+
+#: box/plugin.py
+msgid "OK / EXIT = close    up/down = scroll    green = check for updates    yellow = automatic check: %s"
+msgstr "OK / EXIT = stäng    upp/ned = rulla    grön = sök efter uppdateringar    gul = automatisk kontroll: %s"
+
+#: box/plugin.py
+msgid "E2TVPlayer %s is available (installed: %s). What is new:"
+msgstr "E2TVPlayer %s finns (installerad: %s). Nyheter:"
+
+#: box/plugin.py
+msgid "Downloading and installing E2TVPlayer %s..."
+msgstr "Laddar ned och installerar E2TVPlayer %s..."
 
 #: box/plugin.py
 msgid "Recordings and live TV for Samsung and Google TV televisions"
 msgstr "Inspelningar och live-TV för Samsung- och Google TV-televisioner"
+
+#: box/plugin.py
+msgid "Cannot reach GitHub: %s"
+msgstr "Kan inte nå GitHub: %s"
+
+#: box/plugin.py
+msgid "The update failed:"
+msgstr "Uppdateringen misslyckades:"
+
+#: box/plugin.py
+msgid "E2TVPlayer %s is the newest version."
+msgstr "E2TVPlayer %s är den senaste versionen."
+
+#: box/plugin.py
+msgid "E2TVPlayer %s is installed. Restart the GUI now to take it into use?"
+msgstr "E2TVPlayer %s är installerad. Starta om användargränssnittet nu för att ta den i bruk?"
 
 #: box/web.py
 msgid "Folder:"

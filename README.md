@@ -40,6 +40,17 @@ Restart the GUI. The package replaces the old `enigma2-plugin-extensions-e2samsu
 **Plugins → E2TVPlayer** shows the same instructions as the browser page `http://<box>/e2tvplayer/`, the box IP and
 warnings if OpenWebif is not on port 80 or login is turned on.
 
+### Updates from GitHub
+
+From 1.3.5 on the plugin updates itself from the
+[GitHub releases](https://github.com/onni-k/e2tvplayer/releases) (pre-releases are not offered).
+Two minutes after start-up and then once a day the box checks for a newer version; when there is
+one, a window on the TV shows what changed since the installed version (the CHANGELOG) and asks:
+**green** installs it with opkg and offers to restart the GUI, **yellow** skips that version,
+**EXIT** asks again later. In **Plugins → E2TVPlayer**, green checks at once and yellow turns the
+automatic check on or off. The TV apps follow: Google TV and old Samsung TVs offer their update
+from the box, Tizen loads the new code by itself.
+
 ## Google TV / Android TV
 
 1. Install **Downloader** (AFTVnews) from Google Play and allow it to install unknown apps

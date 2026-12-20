@@ -229,7 +229,7 @@ msgstr "Live-TV ▲▼ CH+/−"
 msgid "Start view"
 msgstr "Aloitusnäkymä"
 
-#: web/player.js web/util.js android/PlayerActivity.kt android/Prefs.kt
+#: web/player.js web/util.js android/PlayerActivity.kt android/Prefs.kt box/plugin.py
 msgid "off"
 msgstr "pois"
 
@@ -1286,12 +1286,52 @@ msgid "Turn them off"
 msgstr "Poista ne käytöstä"
 
 #: box/plugin.py
-msgid "OK / EXIT = close    up/down = scroll"
-msgstr "OK / EXIT = sulje    ylös/alas = vieritä"
+msgid "on"
+msgstr "päällä"
+
+#: box/plugin.py
+msgid "E2TVPlayer update"
+msgstr "E2TVPlayer-päivitys"
+
+#: box/plugin.py
+msgid "green = update now    yellow = skip this version    EXIT = later    up/down = scroll"
+msgstr "vihreä = päivitä nyt    keltainen = ohita tämä versio    EXIT = myöhemmin    ylös/alas = vieritä"
+
+#: box/plugin.py
+msgid "Checking GitHub for a newer version..."
+msgstr "Tarkistetaan GitHubista uudempaa versiota..."
+
+#: box/plugin.py
+msgid "OK / EXIT = close    up/down = scroll    green = check for updates    yellow = automatic check: %s"
+msgstr "OK / EXIT = sulje    ylös/alas = vieritä    vihreä = tarkista päivitykset    keltainen = automaattinen tarkistus: %s"
+
+#: box/plugin.py
+msgid "E2TVPlayer %s is available (installed: %s). What is new:"
+msgstr "E2TVPlayer %s on saatavilla (asennettu: %s). Uutta:"
+
+#: box/plugin.py
+msgid "Downloading and installing E2TVPlayer %s..."
+msgstr "Ladataan ja asennetaan E2TVPlayer %s..."
 
 #: box/plugin.py
 msgid "Recordings and live TV for Samsung and Google TV televisions"
 msgstr "Tallenteet ja live-TV Samsung- ja Google TV -televisioille"
+
+#: box/plugin.py
+msgid "Cannot reach GitHub: %s"
+msgstr "GitHubiin ei saada yhteyttä: %s"
+
+#: box/plugin.py
+msgid "The update failed:"
+msgstr "Päivitys epäonnistui:"
+
+#: box/plugin.py
+msgid "E2TVPlayer %s is the newest version."
+msgstr "E2TVPlayer %s on uusin versio."
+
+#: box/plugin.py
+msgid "E2TVPlayer %s is installed. Restart the GUI now to take it into use?"
+msgstr "E2TVPlayer %s on asennettu. Käynnistetäänkö käyttöliittymä uudelleen nyt, jotta se otetaan käyttöön?"
 
 #: box/web.py
 msgid "Folder:"
