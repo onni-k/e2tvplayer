@@ -2,6 +2,9 @@
 
 User-visible changes, newest first. `NEW:` feature, `UPD:` change, `FIX:` bug in a released version.
 
+## 1.3.4
+* UPD: Google TV: the tabs in the order of the yellow key (Guide, Radio, Recordings, Music, Channels)
+
 ## 1.3.3
 * UPD: The yellow key cycles Guide → Radio → Recordings → Music → Channels → Guide
 

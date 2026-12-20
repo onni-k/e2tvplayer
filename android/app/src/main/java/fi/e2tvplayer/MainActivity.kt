@@ -266,7 +266,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun activeTab(): TextView = when (mode) { "movies" -> tabRec; "music" -> tabMusic; "radio" -> tabRadio; else -> tabCh }
+    private fun activeTab(): TextView = when (mode) { "movies" -> tabRec; "music" -> tabMusic; "radio" -> tabRadio; "epg" -> tabEpg; else -> tabCh }
 
     private fun currentIndex(): Int {
         val f = list.focusedChild ?: return 0

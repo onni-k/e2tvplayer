@@ -80,6 +80,7 @@ ls -la "$OUT"/screenshot_* 2>/dev/null
 key KEYCODE_DPAD_UP
 key KEYCODE_DPAD_UP                  # tabs (active: Recordings)
 shot 10b_tabs 0
+key KEYCODE_DPAD_RIGHT               # Music (tabs in the yellow key's order)
 key KEYCODE_DPAD_RIGHT               # Channels
 key KEYCODE_DPAD_CENTER
 shot 11_channels 3
