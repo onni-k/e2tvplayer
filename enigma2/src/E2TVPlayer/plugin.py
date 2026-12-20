@@ -169,10 +169,14 @@ class E2TVPlayerUpdate(Screen):
 		self.session.open(MessageBox, info.T("The update failed:") + "\n" + (msg or "")[-600:], MessageBox.TYPE_ERROR)
 
 	def restart(self, yes):
-		self.close(True)
 		if yes:
+			# opened from this screen while it is still the current one: Enigma2 refuses a modal
+			# screen opened from a screen that is closing ("Modal open are allowed only from a
+			# screen which is modal") and the GUI crashed
 			from Screens.Standby import TryQuitMainloop
 			self.session.open(TryQuitMainloop, 3)
+		else:
+			self.close(True)
 
 
 def _auto_check():

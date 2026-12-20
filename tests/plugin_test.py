@@ -62,6 +62,7 @@ class Screen(object):
 
     def close(self, *a):
         self.closed = a
+        self.session.closing = self
 
 
 class MessageBox(Screen):
@@ -88,8 +89,13 @@ class Section(object):
 class Session(object):
     def __init__(self):
         self.opened = []
+        self.closing = None
 
     def open(self, cls, *a, **k):
+        # Enigma2: a modal screen cannot be opened from a screen that is closing
+        if self.closing is not None:
+            closing, self.closing = self.closing, None
+            raise RuntimeError("Modal open are allowed only from a screen which is modal! (%s closed)" % type(closing).__name__)
         s = cls(self, *a, **k)
         self.opened.append(s)
         return s
@@ -163,9 +169,18 @@ up.widgets["actions"].actions["green"]()
 box = s.opened[-1]
 check(isinstance(box, MessageBox) and box.type == MessageBox.TYPE_YESNO and "9.9.9 on asennettu" in box.text,
       "update now: installed, asks to restart the GUI: " + box.text)
-box.callback(True)
-check(type(s.opened[-1]).__name__ == "TryQuitMainloop" and s.opened[-1].mode == 3 and up.closed == (True,),
-      "yes: the GUI restarts")
+s.closing = None   # the MessageBox has closed when its callback runs
+try:
+    box.callback(True)
+    check(type(s.opened[-1]).__name__ == "TryQuitMainloop" and s.opened[-1].mode == 3,
+          "yes: the GUI restarts (opened from the update screen while it is current)")
+except RuntimeError as e:
+    check(False, "yes: the GUI restarts: " + str(e))
+up2 = s.open(plugin.E2TVPlayerUpdate, REL, "x")
+up2.widgets["actions"].actions["green"]()
+s.opened[-1].callback(False)
+check(up2.closed == (True,), "no: the update screen closes, restart later")
+s.closing = None
 
 up = s.open(plugin.E2TVPlayerUpdate, REL, "x")
 state["install"] = (False, "Collected errors: * no space")
@@ -174,6 +189,7 @@ check(isinstance(s.opened[-1], MessageBox) and "Päivitys epäonnistui" in s.ope
       and up.closed is None, "install fails: the error of opkg, the update screen stays")
 up.widgets["actions"].actions["yellow"]()
 check(config.plugins.e2tvplayer.skipversion.value == "9.9.9" and up.closed == (False,), "yellow: this version skipped")
+s.closing = None   # later key presses come after the close
 
 state["check"] = (None, "")
 acts["green"]()

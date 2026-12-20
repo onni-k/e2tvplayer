@@ -42,7 +42,7 @@ warnings if OpenWebif is not on port 80 or login is turned on.
 
 ### Updates from GitHub
 
-From 1.3.5 on the plugin updates itself from the
+From 1.3.6 on the plugin updates itself from the
 [GitHub releases](https://github.com/onni-k/e2tvplayer/releases) (pre-releases are not offered).
 Two minutes after start-up and then once a day the box checks for a newer version; when there is
 one, a window on the TV shows what changed since the installed version (the CHANGELOG) and asks:
