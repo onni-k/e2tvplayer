@@ -45,3 +45,12 @@ line (`lang=tv=10 ...`) and in the TOOLS menu, so a new language can be added fr
 - The player does not show DVB subtitles of a TS stream played over HTTP: the box renders them into
   PNG images (`subs.py`, `live.py`) and the app draws them over the video.
 - The Player may report time from the stream PTS; `Player.onTime` detects and removes the offset.
+
+## Volume keys
+
+`pluginAPI.unregistKey()` and `SetBannerState()` of `$MANAGER_WIDGET/Common/API/Plugin.js` work
+through the plugin objects with the SDK ids `pluginObjectTVMW` and `pluginObjectNNavi`. Up to 1.3.1
+the app only had `pluginTVMW`/`pluginNNavi`: the calls failed silently and, as a full widget, the
+app kept the volume and mute keys, so the TV volume did not change while the app was open. Keys
+are given back after `window.onShow` (SDK guide), again after 2 s and when playback starts.
+

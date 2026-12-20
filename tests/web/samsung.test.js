@@ -188,6 +188,7 @@ check($('d-desc').innerHTML.includes('radio/logo?uuid=u1') && txt('d-meta').incl
 key(K.KEY_GREEN); check(txt('toast').includes('Added to favourites: Radio One') && txt('list').includes('★') && urls.some(c=>c.includes('/radio/fav?uuid=u1&on=1')),'radio: green adds a favourite');
 { const n0=calls.length; key(K.KEY_ENTER);
   check(calls.slice(n0).some(c=>c==='Init http://192.168.1.10/e2tvplayer/radio/stream?uuid=u1&f=.mp3') && w.Player.item.radio,'radio: OK plays the station through the box relay');
+  check(['TVMW','NNAVI'].every(p=>(w.document.getElementById('pluginObject'+(p==='TVMW'?'TVMW':'NNavi'))||{}).getAttribute('classid')==='clsid:SAMSUNG-INFOLINK-'+p),'Orsay: the plugin objects Common/API/Plugin.js uses for the keys (pluginObjectTVMW, pluginObjectNNavi)');
   check(['unregist 7','unregist 11','unregist 27','banner 1'].every(k=>w.__keys.slice(-4).includes(k)),'radio: volume and mute keys left to the TV when playback starts: '+w.__keys.slice(-4));
   check($('music').style.display==='block' && txt('m-title')==='Radio One' && txt('m-album').includes('★') && txt('m-album').includes('1 / 2') && $('m-bar').style.display==='none','radio: the playing screen: '+txt('m-album'));
   check(txt('m-lines').includes('Waiting for the song title'),'radio: waiting for the title');

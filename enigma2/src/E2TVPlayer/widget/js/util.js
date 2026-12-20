@@ -623,10 +623,12 @@ var I18n = {
 		Store.set('langProbe', 1);
 		var r = [], P = I18n._probe;
 		try {
-			var div = document.createElement('div');
-			div.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;overflow:hidden';
-			div.innerHTML = '<object id="pluginObjectNNavi" border="0" classid="clsid:SAMSUNG-INFOLINK-NNAVI"></object>';
-			document.body.appendChild(div);
+			if (!document.getElementById('pluginObjectNNavi')) {
+				var div = document.createElement('div');
+				div.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;overflow:hidden';
+				div.innerHTML = '<object id="pluginObjectNNavi" border="0" classid="clsid:SAMSUNG-INFOLINK-NNAVI"></object>';
+				document.body.appendChild(div);
+			}
 		} catch (e) { r.push(['objects', 'err:' + e]); }
 		setTimeout(function () {
 			var tv = P(I18n.tvPlugin(), 'GetLanguage');

@@ -196,6 +196,7 @@ var App = {
 			pluginAPI.unregistKey(tvKey.KEY_MUTE);
 		} catch (e) { }
 		try { pluginAPI.SetBannerState(1); } catch (e2) { }
+		try { U.$('pluginObjectNNavi').SetBannerState(1); } catch (e3) { }
 	},
 
 	keyDown: function (e) {

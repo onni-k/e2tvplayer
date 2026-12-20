@@ -23,7 +23,7 @@ try:
 except ImportError:  # pragma: no cover - for testing only
 	resource = None
 
-VERSION = "1.3.1"
+VERSION = "1.3.2"
 APP_ID = "E2Tallenteet"   # the TV's internal id is kept: an update replaces the old app
 APP_TITLE = "E2TVPlayer"
 MOUNT = "e2tvplayer"
@@ -213,7 +213,7 @@ def tizen_index():
 			out.append('\t<object id="av-player" type="application/avplayer" style="position:absolute;left:0;top:0;width:1280px;height:720px;"></object>')
 			out.append('\t<div id="pluginPlayer" style="display:none"></div>')
 			continue
-		if "clsid:SAMSUNG-INFOLINK-TVMW" in line:
+		if "clsid:SAMSUNG-INFOLINK-TVMW" in line and 'id="pluginTVMW"' in line:
 			out.append('\t<div id="pluginTVMW" style="display:none"></div>')
 			continue
 		if "clsid:SAMSUNG-INFOLINK-" in line:

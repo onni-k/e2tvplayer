@@ -2,6 +2,10 @@
 
 User-visible changes, newest first. `NEW:` feature, `UPD:` change, `FIX:` bug in a released version.
 
+## 1.3.2
+* FIX: Old Samsung TVs: the remote's volume and mute keys change the TV volume while the app is
+  open (the app never managed to give them back to the TV, in any earlier version either)
+
 ## 1.3.1
 * UPD: Radio stations, favourites, countries and languages in alphabetical order (å, ä, ö after z)
 * FIX: Old Samsung TVs play HLS radio stations: the box joins the segments into one stream (as
