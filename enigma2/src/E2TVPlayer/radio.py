@@ -144,10 +144,32 @@ def slim(s):
 	return st
 
 
+_SORT_LAST = {u"å": u"{", u"ä": u"|", u"æ": u"|", u"ö": u"}", u"ø": u"}"}   # the characters after z
+
+
+def sort_key(name):
+	"""Alphabetical as in Finnish and Swedish (å ä ö after z), other accents and leading symbols ignored."""
+	import unicodedata
+	n = (name or u"").strip().lower()
+	n = re.sub(u"^[^\\w]+", u"", n, flags=re.UNICODE) or n
+	out = []
+	for ch in n:
+		if ch in _SORT_LAST:
+			out.append(_SORT_LAST[ch])
+		else:
+			out.append(u"".join(c for c in unicodedata.normalize("NFD", ch) if not unicodedata.combining(c)))
+	return u"".join(out)
+
+
+def by_name(lst):
+	return sorted(lst, key=lambda s: sort_key(s.get("name", "")))
+
+
 def _search(params):
+	# the most played stations, shown by name
 	p = {"hidebroken": "true", "order": "clickcount", "reverse": "true", "limit": LIST_LIMIT}
 	p.update(params)
-	return [slim(s) for s in api("json/stations/search", p) if s.get("url_resolved") or s.get("url")]
+	return by_name([slim(s) for s in api("json/stations/search", p) if s.get("url_resolved") or s.get("url")])
 
 
 def stations(by, value):
@@ -169,7 +191,7 @@ def countries():
 		n = int(c.get("stationcount") or 0)
 		if code and n:
 			out.append({"code": code, "name": c.get("name") or code, "count": n})
-	out.sort(key=lambda c: c["name"].lower())
+	out.sort(key=lambda c: sort_key(c["name"]))
 	return out
 
 
@@ -180,7 +202,7 @@ def languages():
 		n = int(c.get("stationcount") or 0)
 		if name and n >= 5:   # one-station languages are mostly misspellings
 			out.append({"code": name.lower(), "name": name[:1].upper() + name[1:], "count": n})
-	out.sort(key=lambda c: c["name"].lower())
+	out.sort(key=lambda c: sort_key(c["name"]))
 	return out
 
 
@@ -304,7 +326,7 @@ def home(lang):
 			r = dict(r, name=names.get(r["code"], r["code"]))
 		except Exception:
 			r = dict(r, name=r["code"])
-	return {"favs": st["favs"], "recent": st["recent"], "region": r}
+	return {"favs": by_name(st["favs"]), "recent": st["recent"], "region": r}
 
 
 def mark(lst):
@@ -386,13 +408,14 @@ def _open(url, redirects=5):
 	raise IOError("too many redirects")
 
 
-def _playlist_url(f, headers, url):
-	"""The first stream of a .pls/.m3u playlist that a station gives instead of the stream."""
+def _is_playlist(headers, url):
 	ct = headers.get("content-type", "").lower()
 	low = url.lower().split("?")[0]
-	if not (ct.startswith("audio/x-scpls") or "mpegurl" in ct and "vnd.apple" not in ct or low.endswith((".pls", ".m3u"))):
-		return None
-	text = f.read(65536).decode("utf-8", "replace")
+	return ct.startswith("audio/x-scpls") or "mpegurl" in ct or low.endswith((".pls", ".m3u", ".m3u8"))
+
+
+def _playlist_url(text):
+	"""The first stream of a .pls/.m3u playlist that a station gives instead of the stream."""
 	for line in text.splitlines():
 		line = line.strip()
 		m = re.match(r"(?i)^file\d*=(.+)$", line)
@@ -409,17 +432,45 @@ class Relay(object):
 		self.uuid, self.url = uuid, url
 		self.start, self.write, self.finish = start, write, finish   # called in the reactor thread by web.py
 		self.gone = False
+		self.stopped = threading.Event()
 
 	def stop(self):
 		self.gone = True
+		self.stopped.set()
+
+	def _hls(self, url, text):
+		"""HLS: the segments' audio as one stream (Orsay TVs cannot play HLS radio themselves)."""
+		from . import hls
+		started = []
+		_set_now(self.uuid, "")
+
+		def write(chunk, ext):
+			if self.gone:
+				self.stopped.set()
+				return
+			if not started:
+				started.append(1)
+				self.start(hls.CONTENT_TYPES.get(ext, "audio/aac"))
+			self.write(chunk)
+		hls.follow(url, text, self.stopped, write, user_agent(), lambda t: _set_now(self.uuid, t))
 
 	def run(self):
 		f = None
 		try:
 			f, headers, url = _open(self.url)
-			pl = _playlist_url(f, headers, url)
-			if pl:
+			for _ in range(3):   # a playlist may point to another playlist or to HLS
+				if not _is_playlist(headers, url):
+					break
+				text = f.read(1024 * 1024).decode("utf-8", "replace")
 				f.close()
+				f = None
+				if "#EXT-X-" in text:
+					self._hls(url, text)
+					self.finish(None)
+					return
+				pl = _playlist_url(text)
+				if not pl:
+					raise IOError("%s: no stream in the playlist" % url)
 				f, headers, url = _open(pl)
 			ctype = headers.get("content-type", "audio/mpeg").split(";")[0].strip() or "audio/mpeg"
 			if ctype in ("text/html", "application/octet-stream", "audio/x-scpls"):

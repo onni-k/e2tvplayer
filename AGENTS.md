@@ -20,6 +20,7 @@ Versions are not repeated here; read them where they are set:
   recordings → PNG), `live.py` (live relay + subtitles), `shots.py` (screenshots, data folders),
   `music.py` (music under /media: listing, MP3/FLAC tags, covers, lyrics), `radio.py` (internet radio:
   RadioBrowser client, favourites/recent/region in radio.json, stream relay with ICY titles, logos),
+  `hls.py` (HLS radio joined into one audio stream for the relay),
   `info.py` (instructions page = plugin screen, .po reader), `langtest.py` (Orsay language test
   apps), `plugin.py` (Enigma2 entry). `enigma2/src/External/` is the OpenWebif hook.
 - `enigma2/src/E2TVPlayer/widget/` — the Samsung web app, shared by Orsay (2011–2014) and Tizen.

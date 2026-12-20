@@ -146,12 +146,13 @@ shot 19_radio_home 2
 key KEYCODE_DPAD_DOWN
 key KEYCODE_DPAD_DOWN                # the region (English in the emulator: language english)
 key KEYCODE_DPAD_CENTER
+key KEYCODE_DPAD_DOWN                # by name: Plain Radio, Test Radio FM
 shot 19b_radio_stations 2            # logo, tags and codec in the details
 key KEYCODE_PROG_GREEN               # favourite
 shot 19c_radio_favourite 1
 key KEYCODE_DPAD_CENTER              # play: logo, song title from the ICY stream
 shot 19d_radio_playing 9
-key KEYCODE_DPAD_DOWN                # next station: no song titles
+key KEYCODE_DPAD_DOWN                # next station (round to the first): no song titles
 shot 19e_radio_next 5
 key KEYCODE_BACK                     # back to the list on the station played last
 shot 19f_radio_back 2

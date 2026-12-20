@@ -91,12 +91,10 @@ var App = {
 		anchor.onkeydown = App.keyDown;
 		anchor.focus();
 
-		try {
-			/* volume and mute are left to the TV */
-			pluginAPI.unregistKey(tvKey.KEY_VOL_UP);
-			pluginAPI.unregistKey(tvKey.KEY_VOL_DOWN);
-			pluginAPI.unregistKey(tvKey.KEY_MUTE);
-		} catch (e) { }
+		App.tvKeys();
+		/* the widget manager may register every key again once the app is shown */
+		window.onShow = App.tvKeys;
+		setTimeout(App.tvKeys, 2000);
 		/* TOOLS opens the audio/subtitle menu (MENU stays with the TV) */
 		try { if (tvKey.KEY_TOOLS !== undefined) { pluginAPI.registKey(tvKey.KEY_TOOLS); } } catch (eT) { }
 		try { pluginAPI.setOnScreenSaver(); } catch (e2) { }
@@ -188,6 +186,16 @@ var App = {
 		} else {
 			App.confirmExit(true);
 		}
+	},
+
+	/* volume and mute are left to the TV, which also shows its volume bar */
+	tvKeys: function () {
+		try {
+			pluginAPI.unregistKey(tvKey.KEY_VOL_UP);
+			pluginAPI.unregistKey(tvKey.KEY_VOL_DOWN);
+			pluginAPI.unregistKey(tvKey.KEY_MUTE);
+		} catch (e) { }
+		try { pluginAPI.SetBannerState(1); } catch (e2) { }
 	},
 
 	keyDown: function (e) {

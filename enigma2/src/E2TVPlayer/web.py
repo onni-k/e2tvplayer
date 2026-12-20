@@ -23,7 +23,7 @@ try:
 except ImportError:  # pragma: no cover - for testing only
 	resource = None
 
-VERSION = "1.3.0"
+VERSION = "1.3.1"
 APP_ID = "E2Tallenteet"   # the TV's internal id is kept: an update replaces the old app
 APP_TITLE = "E2TVPlayer"
 MOUNT = "e2tvplayer"
@@ -599,8 +599,9 @@ if resource is not None:
 				elif what == "play":
 					s = radio.played(uuid)
 					ext = ".aac" if "AAC" in s.get("codec", "") else ".mp3"
+					# the relay also turns HLS into one audio stream for TVs that cannot play HLS
 					data = {"station": s, "fav": radio.is_fav(uuid), "url": s["url"],
-						"relay": None if s.get("hls") else "/e2tvplayer/radio/stream?uuid=%s&f=%s" % (uuid, ext)}
+						"relay": "/e2tvplayer/radio/stream?uuid=%s&f=%s" % (uuid, ext)}
 				elif what == "now":
 					data = radio.now(uuid)
 				elif arg("list") == "countries":

@@ -2,6 +2,13 @@
 
 User-visible changes, newest first. `NEW:` feature, `UPD:` change, `FIX:` bug in a released version.
 
+## 1.3.1
+* UPD: Radio stations, favourites, countries and languages in alphabetical order (å, ä, ö after z)
+* FIX: Old Samsung TVs play HLS radio stations: the box joins the segments into one stream (as
+  MediaPlayer3 records them) and reads the song titles from them
+* FIX: Old Samsung TVs: the volume and mute keys are given back to the TV again when the app is
+  shown and when playback starts
+
 ## 1.3.0
 * NEW: Internet radio from RadioBrowser: favourites, recently played, the stations of a country or
   language; the playing screen shows the station logo and the song titles. Samsung: yellow after Music;

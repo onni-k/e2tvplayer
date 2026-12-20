@@ -106,6 +106,52 @@ def icy_server(port_box, titles, metaint=1000, plain=False, playlist_to=None):
     return srv
 
 
+def id3(artist, title):
+    def frame(fid, text):
+        body = b"\x03" + text.encode("utf-8")
+        return fid + len(body).to_bytes(4, "big") + b"\x00\x00" + body
+    frames = frame(b"TPE1", artist) + frame(b"TIT2", title)
+    n = len(frames)
+    size = bytes([(n >> 21) & 0x7F, (n >> 14) & 0x7F, (n >> 7) & 0x7F, n & 0x7F])
+    return b"ID3\x03\x00\x00" + size + frames
+
+
+ADTS = b"\xff\xf1\x50\x80"
+
+
+def ts_segment(audio):
+    """A minimal MPEG-TS segment: PAT, PMT (AAC on PID 0x101), one PES packet."""
+    def packet(pid, payload, start=True):
+        head = bytes([0x47, (0x40 if start else 0) | (pid >> 8), pid & 0xFF, 0x10])
+        return (head + payload).ljust(188, b"\xff")
+    pat = b"\x00" + bytes([0x00, 0xB0, 13, 0, 1, 0xC1, 0, 0, 0, 1, 0xE1, 0x00]) + b"\x00" * 4
+    pmt = b"\x00" + bytes([0x02, 0xB0, 18, 0, 1, 0xC1, 0, 0, 0xE1, 0x01, 0xF0, 0, 0x0F, 0xE1, 0x01, 0xF0, 0]) + b"\x00" * 4
+    pes = b"\x00\x00\x01\xc0\x00\x00\x80\x80\x05" + b"\x21\x00\x01\x00\x01" + audio
+    return packet(0, pat) + packet(0x100, pmt) + packet(0x101, pes)
+
+
+def hls_server(files):
+    """HTTP server of HLS playlists and segments: {path: (content type, body)}."""
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    class H(BaseHTTPRequestHandler):
+        def do_GET(self):
+            ct, body = files.get(self.path.split("?")[0], ("text/plain", None))
+            self.send_response(200 if body is not None else 404)
+            self.send_header("Content-Type", ct)
+            self.send_header("Content-Length", str(len(body or b"")))
+            self.end_headers()
+            self.wfile.write(body or b"")
+
+        def log_message(self, *a):
+            pass
+    srv = HTTPServer(("127.0.0.1", 0), H)
+    t = threading.Thread(target=srv.serve_forever)
+    t.daemon = True
+    t.start()
+    return srv
+
+
 def relay(url, uuid="uuid-1"):
     got = {"ctype": None, "data": b"", "err": "not finished"}
     r = radio.Relay(uuid, url, lambda ct: got.__setitem__("ctype", ct), lambda d: got.__setitem__("data", got["data"] + d),
@@ -134,8 +180,11 @@ def main():
         check(len(fake.calls) == n, "the list comes from the cache the second time")
         fake.down.add("m1.api.radio-browser.info")
         se = radio.stations("country", "SE")
-        check([s["name"] for s in se] == ["Svensk", "Station 11"] and se[1]["hls"] and se[0]["tags"] == [],
-              "a mirror that does not answer: the next one; HLS recognised")
+        check([s["name"] for s in se] == ["Station 11", "Svensk"] and se[0]["hls"] and se[1]["tags"] == [],
+              "a mirror that does not answer: the next one; HLS recognised; by name, not by popularity")
+        check(sorted(["Yle Radio Suomi", "Ålands Radio", "äänekoski FM", "\"Bassoradio\"", "Échos", "Zeta"], key=radio.sort_key) ==
+              ["\"Bassoradio\"", "Échos", "Yle Radio Suomi", "Zeta", "Ålands Radio", "äänekoski FM"],
+              "alphabetical: case and leading quotes ignored, é as e, å ä ö after z")
         check(radio._servers[0] == "https://m2.api.radio-browser.info", "the mirror that answered goes first")
         check([c["code"] for c in radio.countries()] == ["FI", "SE"], "countries with stations, by name")
         check([c["name"] for c in radio.languages()] == ["Finnish", "Swedish"], "languages with at least 5 stations")
@@ -153,7 +202,7 @@ def main():
         check(radio.home("en")["region"] == {"kind": "language", "code": "finnish", "name": "Finnish"}, "the region chosen last")
         radio.set_fav("uuid-2", True)
         radio.set_fav("uuid-1", True)
-        check([s["uuid"] for s in radio.home("fi")["favs"]] == ["uuid-2", "uuid-1"], "favourites in the order added")
+        check([s["uuid"] for s in radio.home("fi")["favs"]] == ["uuid-1", "uuid-2"], "favourites by name")
         check([s["fav"] for s in radio.mark(st)] == [True, True], "lists mark the favourites")
         radio.set_fav("uuid-2", False)
         check([s["uuid"] for s in radio.state()["favs"]] == ["uuid-1"], "favourite removed")
@@ -195,6 +244,36 @@ def main():
               "relay: a .pls playlist is followed to the stream; no metadata: copied as is")
         srv2.close()
         srv3.close()
+
+        # HLS: master playlist -> audio-only variant; segments joined into one stream, ID3 titles read
+        M = "application/vnd.apple.mpegurl"
+        files = {
+            "/master.m3u8": (M, b"#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=900000,CODECS=\"avc1.4d401f,mp4a.40.2\",RESOLUTION=640x360\n"
+                             b"video.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=64000,CODECS=\"mp4a.40.2\"\nlow.m3u8\n"
+                             b"#EXT-X-STREAM-INF:BANDWIDTH=128000,CODECS=\"mp4a.40.2\"\naudio/high.m3u8\n"),
+            "/audio/high.m3u8": (M, b"#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXT-X-MEDIA-SEQUENCE:7\n"
+                                 b"#EXTINF:6,\ns7.aac\n#EXTINF:6,\ns8.aac\n#EXTINF:6,\ns9.aac\n#EXT-X-ENDLIST\n"),
+            "/audio/s7.aac": ("audio/aac", id3("Old", "Song") + ADTS + b"7" * 100),
+            "/audio/s8.aac": ("audio/aac", id3("Artist", "Song one") + ADTS + b"8" * 100),
+            "/audio/s9.aac": ("audio/aac", id3("Ärtist", "Säng two") + ADTS + b"9" * 100),
+            "/ts.m3u8": (M, b"#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXTINF:6,\na.ts\n#EXT-X-ENDLIST\n"),
+            "/a.ts": ("video/mp2t", ts_segment(ADTS + b"T" * 50)),
+            "/listen.m3u": ("audio/x-mpegurl", b"#EXTM3U\n#EXTINF:-1,Station\n/ts.m3u8\n"),
+            "/locked.m3u8": (M, b"#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"k\"\n#EXTINF:6,\ns.aac\n"),
+        }
+        hs = hls_server(files)
+        base = "http://127.0.0.1:%d" % hs.server_address[1]
+        got = relay(base + "/master.m3u8", "uuid-3")
+        check(got["err"] is None and got["ctype"] == "audio/aac" and got["data"] == ADTS + b"8" * 100 + ADTS + b"9" * 100,
+              "HLS relay: the audio-only variant, the last two segments joined, ID3 tags out: %s %r" % (got["err"], got["data"][:12]))
+        check(radio.now("uuid-3")["title"] == "Ärtist - Säng two", "HLS relay: the song title from the ID3 tags: %s" % radio.now("uuid-3"))
+        files["/listen.m3u"] = ("audio/x-mpegurl", ("#EXTM3U\n#EXTINF:-1,Station\n%s/ts.m3u8\n" % base).encode())
+        got = relay(base + "/listen.m3u", "uuid-4")
+        check(got["err"] is None and got["ctype"] == "audio/aac" and got["data"].startswith(ADTS + b"T" * 50),
+              "HLS relay: an .m3u playlist to HLS with MPEG-TS segments: the AAC unpacked: %s %r" % (got["err"], got["data"][:12]))
+        got = relay(base + "/locked.m3u8", "uuid-5")
+        check(got["err"] and "encrypted" in got["err"] and got["ctype"] is None, "HLS relay: an encrypted stream is an error: %s" % got["err"])
+        hs.shutdown()
         got = relay("http://127.0.0.1:1/none")
         check(got["err"] and got["ctype"] is None, "relay: a station that does not answer is an error: %s" % got["err"])
     finally:

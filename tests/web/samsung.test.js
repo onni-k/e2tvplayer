@@ -7,7 +7,7 @@ w.console.log=(...a)=>log.push(a.join(' '));
 // Orsay APIs
 w.eval(`var Common={API:{Widget:function(){this.sendReadyEvent=function(){};this.blockNavigation=function(){};this.sendReturnEvent=function(){window.__exited='return';};this.sendExitEvent=function(){window.__exited='exit';};},
  TVKeyValue:function(){var k={KEY_RETURN:88,KEY_EXIT:45,KEY_ENTER:29443,KEY_UP:29460,KEY_DOWN:29461,KEY_LEFT:4,KEY_RIGHT:5,KEY_PLAY:71,KEY_PAUSE:74,KEY_STOP:70,KEY_FF:72,KEY_RW:69,KEY_RED:108,KEY_GREEN:20,KEY_YELLOW:21,KEY_BLUE:22,KEY_INFO:31,KEY_CH_UP:68,KEY_CH_DOWN:65,KEY_VOL_UP:7,KEY_VOL_DOWN:11,KEY_MUTE:27,KEY_TOOLS:75,KEY_MENU:262};var d=[17,101,98,6,8,9,10,12,13,14];for(var i=0;i<10;i++)k['KEY_'+i]=d[i];for(var n in k)this[n]=k[n];},
- Plugin:function(){this.unregistKey=function(){};this.setOnScreenSaver=function(){};this.setOffScreenSaver=function(){};this.registKey=function(){};}}};`);
+ Plugin:function(){this.unregistKey=function(k){(window.__keys=window.__keys||[]).push('unregist '+k);};this.SetBannerState=function(n){(window.__keys=window.__keys||[]).push('banner '+n);};this.setOnScreenSaver=function(){};this.setOffScreenSaver=function(){};this.registKey=function(){};}}};`);
 const calls=[];
 const P=w.document.getElementById('pluginPlayer');
 ['Stop','Pause','Resume','SetDisplayArea'].forEach(m=>P[m]=(...a)=>calls.push(m+' '+a.join(',')));
@@ -28,7 +28,7 @@ const R={
    {uuid:'u2',name:'Yle Two',url:'https://two/master.m3u8',logo:false,country:'Finland',codec:'AAC',bitrate:96,tags:[],hls:true}]}:
    q.list?{items:[{code:'FI',name:'Finland',count:400},{code:'SE',name:'Sweden',count:300}]}:
    {favs:[],recent:[{uuid:'u9',name:'Old Radio',url:'http://old/',logo:false,country:'Sweden',codec:'MP3',bitrate:64,tags:[]}],region:{kind:'country',code:'FI',name:'Finland'}},
- '/e2tvplayer/radio/play':q=>q.uuid==='u2'?{station:{uuid:'u2',name:'Yle Two',hls:true,logo:false,country:'Finland',codec:'AAC',bitrate:96,tags:[]},url:'https://two/master.m3u8',relay:null}:
+ '/e2tvplayer/radio/play':q=>q.uuid==='u2'?{station:{uuid:'u2',name:'Yle Two',hls:true,logo:false,country:'Finland',codec:'AAC',bitrate:96,tags:[]},url:'https://two/master.m3u8',relay:'/e2tvplayer/radio/stream?uuid=u2&f=.aac'}:
    {station:{uuid:q.uuid,name:'Radio One',logo:true,country:'Finland',codec:'MP3',bitrate:128,tags:['pop','hits']},url:'https://one/stream',relay:'/e2tvplayer/radio/stream?uuid='+q.uuid+'&f=.mp3'},
  '/e2tvplayer/radio/fav':q=>({uuid:q.uuid,fav:q.on==='1'}),
  '/e2tvplayer/radio/now':{title:'Artist - Song',time:1},
@@ -188,12 +188,13 @@ check($('d-desc').innerHTML.includes('radio/logo?uuid=u1') && txt('d-meta').incl
 key(K.KEY_GREEN); check(txt('toast').includes('Added to favourites: Radio One') && txt('list').includes('★') && urls.some(c=>c.includes('/radio/fav?uuid=u1&on=1')),'radio: green adds a favourite');
 { const n0=calls.length; key(K.KEY_ENTER);
   check(calls.slice(n0).some(c=>c==='Init http://192.168.1.10/e2tvplayer/radio/stream?uuid=u1&f=.mp3') && w.Player.item.radio,'radio: OK plays the station through the box relay');
+  check(['unregist 7','unregist 11','unregist 27','banner 1'].every(k=>w.__keys.slice(-4).includes(k)),'radio: volume and mute keys left to the TV when playback starts: '+w.__keys.slice(-4));
   check($('music').style.display==='block' && txt('m-title')==='Radio One' && txt('m-album').includes('★') && txt('m-album').includes('1 / 2') && $('m-bar').style.display==='none','radio: the playing screen: '+txt('m-album'));
   check(txt('m-lines').includes('Waiting for the song title'),'radio: waiting for the title');
   w.Music.pollNow(); check(txt('m-artist')==='Artist - Song' && txt('m-lines').includes('Artist - Song'),'radio: the song title from the box');
   key(K.KEY_GREEN); check(!txt('m-album').includes('★') && txt('toast').includes('Removed from favourites'),'radio: green while playing removes the favourite');
   const n1=calls.length; key(K.KEY_DOWN);
-  check(calls.slice(n1).some(c=>c==='Init https://two/master.m3u8|COMPONENT=HLS') && txt('m-title')==='Yle Two' && txt('m-lines').includes('not shown'),'radio: ▼ next station, HLS directly (Orsay HLS component)');
+  check(calls.slice(n1).some(c=>c==='Init http://192.168.1.10/e2tvplayer/radio/stream?uuid=u2&f=.aac') && txt('m-title')==='Yle Two' && txt('m-lines').includes('Waiting for the song title'),'radio: ▼ next station, HLS through the box relay (Orsay cannot play HLS radio)');
   key(K.KEY_RETURN); check(!w.Player.active && $('music').style.display==='none' && w.App.view==='radio' && w.Browser.list.current().title==='Yle Two','radio: RETURN back to the list on the station'); }
 key(K.KEY_RETURN); check(w.Browser.list.current().title==='Finland','radio: back on the row left'); key(K.KEY_DOWN); key(K.KEY_ENTER); check(txt('list').includes('Sweden') && txt('list').includes('400') && txt('crumb').includes('Countries'),'radio: countries');
 key(K.KEY_DOWN); key(K.KEY_ENTER); check(urls.some(c=>c.includes('by=country&value=SE&remember=1&name=Sweden')) && txt('crumb').includes('Radio › Sweden'),'radio: a country chosen is remembered');

@@ -53,6 +53,7 @@ var Player = {
 		Player.showOsd(true);
 		Player.setState(T('Buffering…'));
 		try { U.$('pluginTVMW').SetMediaSource(); } catch (e0) { }
+		App.tvKeys();
 		try { pluginAPI.setOffScreenSaver(); } catch (e1) { }
 		var ok = false;
 		try {
@@ -811,9 +812,11 @@ var Music = {
 			if (gen !== Music.gen) { return; }
 			if (!r || r.error) { U.toast((r && r.error) || T('The station could not be opened.'), 4000); return; }
 			var st = r.station || s;
-			/* the box relays plain streams (old TVs: no modern HTTPS; the relay reads the song titles) */
-			var url = r.relay ? Api.base() + r.relay : r.url;
-			if (st.hls && document.documentElement.className.indexOf('tizen') < 0) { url += '|COMPONENT=HLS'; }
+			/* the box relays the stream (old TVs: no modern HTTPS, no HLS radio; the relay reads the song
+			   titles); Tizen plays HLS itself */
+			var tizen = document.documentElement.className.indexOf('tizen') >= 0;
+			var relay = r.relay && !(st.hls && tizen) ? r.relay : '';
+			var url = relay ? Api.base() + relay : r.url;
 			Player.onStopped = function () {
 				Music.hide();
 				if (App.view === 'radio') { Views.radio.render(Music.index); }
@@ -831,9 +834,9 @@ var Music = {
 			Music.nowTitle = '';
 			Music.titles = [];
 			if (Music.nowTimer) { clearInterval(Music.nowTimer); }
-			Music.nowTimer = r.relay ? setInterval(Music.pollNow, 8000) : null;
+			Music.nowTimer = relay ? setInterval(Music.pollNow, 8000) : null;
 			Music.renderTitles();
-			if (r.relay) { setTimeout(Music.pollNow, 3000); }
+			if (relay) { setTimeout(Music.pollNow, 3000); }
 			Music.update();
 		}, function (err) {
 			U.busy(false);

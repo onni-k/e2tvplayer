@@ -116,7 +116,8 @@ After Music, yellow goes to **Radio** (Google TV: the Radio tab). The stations c
   recent list are kept on the box, so all TVs share them.
 - The playing screen shows the station's logo and the song titles the station sends. Keys: ▲▼ (CH+/−) previous/next
   station, OK pause, green favourite, INFO titles on/off, RETURN/BACK stop.
-- Samsung TVs play the stations through the box, which reads the song titles; HLS stations play directly (no titles).
+- Samsung TVs play the stations through the box, which reads the song titles. For old Samsung TVs the box also
+  turns HLS stations into one audio stream; Tizen plays HLS stations itself (no titles).
   Google TV plays them directly and reads the titles itself.
 
 ## Data on the box
